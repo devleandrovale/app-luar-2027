@@ -4,7 +4,7 @@
   "short_name": "Luar 27",
   "description": "Carteirinha Virtual e Frequência Mensal — Luar do São João 2027",
   "start_url": "./card.html",
-  "scope": "./",
+  "scope": "./card.html",
   "display": "standalone",
   "background_color": "#F7EFE1",
   "theme_color": "#1B3B96",
