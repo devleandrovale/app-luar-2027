@@ -170,7 +170,7 @@
 <body>
   <div class="bunting-strip"></div>
 
-  <div id="boxInstalarAppComp" class="install-banner hidden">
+  <div id="boxInstalarAppComp" class="install-banner">
     <button id="btnInstallCard" type="button" class="btn btn-gold" style="width:100%;" onclick="instalarAppComponente()">📲 Instalar App Componente</button>
   </div>
 
@@ -278,6 +278,16 @@
       });
     }
 
+    function isAppStandalone() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function atualizarVisibilidadeBotaoInstalar() {
+      const box = document.getElementById('boxInstalarAppComp');
+      if (!box) return;
+      box.classList.toggle('hidden', isAppStandalone());
+    }
+
     function limparDigitos(v) {
       return String(v || '').replace(/\D/g, '');
     }
@@ -293,21 +303,36 @@
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstallCard = e;
-      document.getElementById('boxInstalarAppComp').classList.remove('hidden');
+      atualizarVisibilidadeBotaoInstalar();
     });
 
     window.addEventListener('appinstalled', () => {
       deferredInstallCard = null;
-      document.getElementById('boxInstalarAppComp').classList.add('hidden');
+      atualizarVisibilidadeBotaoInstalar();
     });
 
     function instalarAppComponente() {
-      if (!deferredInstallCard) return;
-      deferredInstallCard.prompt();
-      deferredInstallCard.userChoice.then(() => {
-        deferredInstallCard = null;
-        document.getElementById('boxInstalarAppComp').classList.add('hidden');
-      });
+      if (deferredInstallCard) {
+        deferredInstallCard.prompt();
+        deferredInstallCard.userChoice.then(() => {
+          deferredInstallCard = null;
+          atualizarVisibilidadeBotaoInstalar();
+        });
+        return;
+      }
+
+      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      if (isIOS) {
+        mostrarAvisoCard(
+          'No iPhone/iPad (Safari):\n1. Toque no botão Compartilhar.\n2. Toque em "Adicionar à Tela de Início".\n3. Toque em "Adicionar".',
+          'Instalar App Componente'
+        );
+      } else {
+        mostrarAvisoCard(
+          'Para instalar o App do Componente:\n1. Se estiver fora do Chrome, abra o link no Google Chrome.\n2. Toque nos 3 pontinhos (⋮) no canto superior direito.\n3. Toque em "Instalar aplicativo" ou "Adicionar à tela inicial".',
+          'Instalar App Componente'
+        );
+      }
     }
 
     function aplicarMolduraSegura(uri) {
@@ -502,6 +527,7 @@
 
     document.addEventListener('DOMContentLoaded', function() {
       document.getElementById('filtroMesComp').value = new Date().toISOString().slice(0, 7);
+      atualizarVisibilidadeBotaoInstalar();
 
       try {
         const molduraCache = localStorage.getItem(STORAGE_KEY_MOLDURA);
