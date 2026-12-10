@@ -1,6 +1,6 @@
 {
-  "name": "Luar do São João 2027 — Coordenador",
-  "short_name": "Luar Coord.",
+  "name": "Luar do São João 2027 — Coordenação Administrativa",
+  "short_name": "Luar 27 - Coord.",
   "description": "Painel da Coordenação, Ensaios, Mapa e Leitor QR — Luar do São João 2027",
   "start_url": "./index.html",
   "scope": "./",
