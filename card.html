@@ -417,8 +417,12 @@
         aplicarMolduraSegura(res.assets.molduraUri);
       }
 
-      const c = res.componente;
-      document.getElementById('cNome').textContent = c.NomeCompleto;
+      const c = res.componente || {};
+      const apelidoExib = (c.Apelido && String(c.Apelido).trim())
+        || (c.apelido && String(c.apelido).trim())
+        || (c.NomeExibicao && String(c.NomeExibicao).trim())
+        || c.NomeCompleto;
+      document.getElementById('cNome').textContent = apelidoExib;
       document.getElementById('cPapelPosicao').textContent = c.Papel.toUpperCase() + ' • MAPA: ' + c.PosicaoMapa;
 
       const st = document.getElementById('cStatusBadge');
