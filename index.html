@@ -45,7 +45,10 @@
 
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">📋 Ensaio Ativo & Check-in Rápido</h2>
+          <div>
+            <h2 class="card-title">📋 Ensaio Ativo & Check-in Rápido</h2>
+            <small id="resumoChamadaPendentes" style="color:#57534E; font-weight:700;">Selecione ou crie um ensaio para iniciar a chamada.</small>
+          </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn btn-gold btn-sm" onclick="abrirModalEnsaio(true)">✏️ Editar Ensaio</button>
             <button type="button" class="btn btn-purple btn-sm" onclick="abrirModalEnsaio(false)">+ Novo Ensaio</button>
@@ -72,7 +75,7 @@
         </div>
 
         <div class="field" style="margin-bottom:10px;">
-          <label>Chamada Manual (Buscar por Nome, Apelido, CPF ou Posição)</label>
+          <label>Pendentes de Registro (Buscar por Nome, Apelido, CPF ou Posição)</label>
           <input type="text" id="buscaChamada" placeholder="Digite nome, apelido, CPF ou A1..." oninput="renderListaChamadaManual()">
         </div>
         <div id="listaChamadaManual"></div>
@@ -509,7 +512,7 @@
       });
     }
 
-    async function carregarDados() {
+    async function carregarDados(ensaioPreferidoId) {
       document.getElementById('statusTopo').textContent = 'Sincronizando planilha...';
       renderMapa();
       try {
@@ -523,7 +526,7 @@
 
         document.getElementById('statusTopo').textContent = 'Cultura viva no coração de quem ama o São João • Coordenação';
         atualizarKPIs();
-        popularEnsaios();
+        popularEnsaios(ensaioPreferidoId);
         renderListaChamadaManual();
         renderComponentes();
         renderMapa();
@@ -556,10 +559,10 @@
       document.getElementById('kpiBloqueados').textContent = STATE.componentes.filter(c => c.Status === 'Bloqueado' || c.Status === 'Suspenso').length;
     }
 
-    function popularEnsaios() {
+    function popularEnsaios(ensaioPreferidoId) {
       const sel1 = document.getElementById('selectEnsaioAtivo');
       const sel2 = document.getElementById('relEnsaio');
-      const atual = sel1.value;
+      const atual = ensaioPreferidoId || sel1.value;
       sel1.innerHTML = '';
       sel2.innerHTML = '<option value="TODOS">Todos os Ensaios</option>';
       STATE.ensaios.forEach(e => {
@@ -567,7 +570,9 @@
         sel1.innerHTML += opt;
         sel2.innerHTML += opt;
       });
-      if (atual && STATE.ensaios.some(e => e.ID_Ensaio === atual)) sel1.value = atual;
+      if (atual && STATE.ensaios.some(e => String(e.ID_Ensaio) === String(atual))) {
+        sel1.value = atual;
+      }
     }
 
     function abrirModalEnsaio(isEdit) {
@@ -603,7 +608,7 @@
       const dataVal = document.getElementById('ensaioData').value;
       const tituloVal = document.getElementById('ensaioTitulo').value.trim();
       if (!dataVal || !tituloVal) return abrirAvisoModal('Preencha Data e Título.', 'Campos Obrigatórios');
-      await apiPost('salvarEnsaio', {
+      const res = await apiPost('salvarEnsaio', {
         ID_Ensaio: document.getElementById('ensaioIdEdit').value,
         Data: dataVal,
         Titulo: tituloVal,
@@ -613,7 +618,7 @@
         Observacoes: document.getElementById('ensaioObs').value
       });
       fecharModal('modalEnsaio');
-      carregarDados();
+      carregarDados(res && res.id ? res.id : undefined);
     }
 
     async function excluirEnsaioDoModal() {
@@ -671,6 +676,35 @@
       }
     }
 
+    function extrairChaveQrFront(raw) {
+      const str = String(raw || '').trim();
+      const mCpf = str.match(/cpf=([^&]+)/i);
+      if (mCpf) return decodeURIComponent(mCpf[1]);
+      const mToken = str.match(/token=([^&]+)/);
+      if (mToken) return decodeURIComponent(mToken[1]);
+      const mId = str.match(/id=([^&]+)/);
+      if (mId) return decodeURIComponent(mId[1]);
+      return str;
+    }
+
+    function darBaixaLocalImediata(idEnsaio, compId, statusPresenca, metodo) {
+      const idx = STATE.frequencia.findIndex(
+        f => String(f.ID_Ensaio) === String(idEnsaio) && String(f.ID_Componente) === String(compId)
+      );
+      if (idx !== -1) {
+        STATE.frequencia[idx].StatusPresenca = statusPresenca;
+      } else {
+        STATE.frequencia.push({
+          ID_Registro: 'FREQ-LOCAL-' + Date.now(),
+          ID_Ensaio: idEnsaio,
+          ID_Componente: compId,
+          StatusPresenca: statusPresenca,
+          MetodoCheckin: metodo || 'MANUAL'
+        });
+      }
+      renderListaChamadaManual();
+    }
+
     async function processarCheckinQR(qrText) {
       const idEnsaio = document.getElementById('selectEnsaioAtivo').value;
       const fb = document.getElementById('qrFeedback');
@@ -689,7 +723,18 @@
         } else if (res.ok) {
           fb.style.color = '#4ADE80';
           fb.textContent = '✅ ' + res.message;
-          carregarDados();
+
+          const chave = extrairChaveQrFront(qrText);
+          const chaveCpf = limparCpfJs(chave);
+          const comp = STATE.componentes.find(c =>
+            String(c.ID).toUpperCase() === chave.toUpperCase() ||
+            String(c.Token) === chave ||
+            (chaveCpf.length === 11 && limparCpfJs(c.CPF) === chaveCpf)
+          );
+          if (comp) {
+            darBaixaLocalImediata(idEnsaio, comp.ID, 'Presente', 'QR_CODE');
+          }
+          carregarDados(idEnsaio);
         } else {
           fb.style.color = '#F87171';
           fb.textContent = '❌ ' + (res.error || 'Erro no check-in');
@@ -705,41 +750,68 @@
       const idEnsaio = document.getElementById('selectEnsaioAtivo').value;
       const termo = (document.getElementById('buscaChamada').value || '').toLowerCase();
       const termoDigitos = limparCpfJs(termo);
-      const mapaPresenca = {};
-      STATE.frequencia.filter(f => f.ID_Ensaio === idEnsaio).forEach(f => { mapaPresenca[f.ID_Componente] = f.StatusPresenca; });
+      const resumoEl = document.getElementById('resumoChamadaPendentes');
 
-      const lista = STATE.componentes.filter(c =>
+      if (!idEnsaio) {
+        if (resumoEl) resumoEl.textContent = 'Crie ou selecione um ensaio para ver a relação de componentes.';
+        document.getElementById('listaChamadaManual').innerHTML = '<p style="font-size:0.85rem; color:#57534E;">Nenhum ensaio selecionado.</p>';
+        return;
+      }
+
+      const jaRegistrados = new Set(
+        STATE.frequencia
+          .filter(f => String(f.ID_Ensaio) === String(idEnsaio))
+          .map(f => String(f.ID_Componente))
+      );
+
+      const todosPendentes = STATE.componentes.filter(c => !jaRegistrados.has(String(c.ID)));
+      if (resumoEl) {
+        resumoEl.textContent = `Faltam ${todosPendentes.length} de ${STATE.componentes.length} componentes (${jaRegistrados.size} já registrados)`;
+      }
+
+      const lista = todosPendentes.filter(c =>
         c.NomeCompleto.toLowerCase().includes(termo) ||
         String(c.Apelido || '').toLowerCase().includes(termo) ||
         String(c.PosicaoMapa || '').toLowerCase().includes(termo) ||
         (termoDigitos && limparCpfJs(c.CPF).includes(termoDigitos))
       );
 
+      if (STATE.componentes.length === 0) {
+        document.getElementById('listaChamadaManual').innerHTML = '<p style="font-size:0.85rem; color:#57534E;">Nenhum componente cadastrado.</p>';
+        return;
+      }
+
+      if (todosPendentes.length === 0) {
+        document.getElementById('listaChamadaManual').innerHTML = '<div style="padding:14px; background:#ECFDF5; border:1px solid #A7F3D0; color:#065F46; border-radius:10px; font-weight:700; font-size:0.86rem;">✅ Todos os componentes já tiveram presença ou falta registrada neste ensaio!</div>';
+        return;
+      }
+
       document.getElementById('listaChamadaManual').innerHTML = lista.map(c => {
-        const stEnsaio = mapaPresenca[c.ID] || 'Pendente';
-        const badgeCls = stEnsaio === 'Presente' ? 'st-Ativo' : (stEnsaio === 'Pendente' ? '' : 'st-Bloqueado');
-        return `<div style="display:flex; justify-content:space-between; align-items:center; padding:10px; border-bottom:1px solid #E7E5E4; gap:8px; flex-wrap:wrap;">
+        return `<div id="chamada-item-${c.ID}" style="display:flex; justify-content:space-between; align-items:center; padding:10px; border-bottom:1px solid #E7E5E4; gap:8px; flex-wrap:wrap;">
           <div>
             <strong>${c.NomeCompleto}</strong> ${c.Apelido ? '(' + c.Apelido + ')' : ''}
             <div style="font-size:0.76rem; color:#57534E;">${c.Papel} • Mapa: <strong>${c.PosicaoMapa || '—'}</strong> • Faltas s/ just.: <strong>${c.FaltasInjustificadas}/3</strong></div>
           </div>
           <div style="display:flex; align-items:center; gap:6px;">
-            <span class="badge ${badgeCls}">${stEnsaio}</span>
+            <span class="badge">Pendente</span>
             <button type="button" class="btn btn-blue btn-sm" onclick="marcarPresenteManual('${c.ID}')">✓ Presente</button>
             <button type="button" class="btn btn-light btn-sm" onclick="abrirModalFalta('${c.ID}', '${c.NomeCompleto.replace(/'/g, '')}')">✕ Falta</button>
           </div>
         </div>`;
-      }).join('') || '<p style="font-size:0.85rem; color:#57534E;">Nenhum componente encontrado.</p>';
+      }).join('') || '<p style="font-size:0.85rem; color:#57534E;">Nenhum componente pendente encontrado com esse filtro.</p>';
     }
 
     async function marcarPresenteManual(compId) {
+      const idEnsaio = document.getElementById('selectEnsaioAtivo').value;
+      if (!idEnsaio) return;
+      darBaixaLocalImediata(idEnsaio, compId, 'Presente', 'MANUAL');
       await apiPost('registrarFrequencia', {
-        idEnsaio: document.getElementById('selectEnsaioAtivo').value,
+        idEnsaio: idEnsaio,
         identificador: compId,
         statusPresenca: 'Presente',
         metodo: 'MANUAL'
       });
-      carregarDados();
+      carregarDados(idEnsaio);
     }
 
     function abrirModalFalta(compId, nome) {
@@ -755,24 +827,28 @@
     }
 
     async function confirmarRegistroFalta() {
+      const idEnsaio = document.getElementById('selectEnsaioAtivo').value;
+      const compId = document.getElementById('faltaCompId').value;
+      const statusPresenca = document.getElementById('faltaTipoRegistro').value;
       const fileInput = document.getElementById('faltaArquivo');
       let b64 = '', fname = '';
       if (fileInput.files && fileInput.files[0]) {
         fname = fileInput.files[0].name;
         b64 = await lerArquivoBase64(fileInput.files[0]);
       }
+      fecharModal('modalFalta');
+      darBaixaLocalImediata(idEnsaio, compId, statusPresenca, 'MANUAL');
       await apiPost('registrarFrequencia', {
-        idEnsaio: document.getElementById('selectEnsaioAtivo').value,
-        identificador: document.getElementById('faltaCompId').value,
-        statusPresenca: document.getElementById('faltaTipoRegistro').value,
+        idEnsaio: idEnsaio,
+        identificador: compId,
+        statusPresenca: statusPresenca,
         tipoJustificativa: document.getElementById('faltaMotivo').value,
         descricaoJustificativa: document.getElementById('faltaDescricao').value,
         comprovanteBase64: b64,
         comprovanteNome: fname,
         metodo: 'MANUAL'
       });
-      fecharModal('modalFalta');
-      carregarDados();
+      carregarDados(idEnsaio);
     }
 
     function renderComponentes() {
@@ -1104,10 +1180,10 @@
     carregarDados();
 
     if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  });
-}
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
