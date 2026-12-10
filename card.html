@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1B3B96">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="LDSJ 27">
+  <meta name="apple-mobile-web-app-title" content="Luar 2027">
   <link rel="apple-touch-icon" href="./icone-app.png">
   <link rel="manifest" href="./manifest-card.json">
   <title>Carteirinha Oficial — Luar do São João 2027</title>
@@ -48,6 +48,7 @@
       aspect-ratio: 9 / 16;
       min-height: 620px;
       background-color: #F7EFE1;
+      border: 3px solid #1B3B96;
       border-radius: 20px;
       overflow: hidden;
       box-shadow: 0 12px 28px rgba(43, 33, 27, 0.18);
@@ -67,6 +68,7 @@
       object-fit: fill;
       pointer-events: none;
       z-index: 1;
+      display: none;
     }
 
     .card-center-zone {
@@ -101,7 +103,7 @@
       border: 3px solid #1B3B96;
       box-shadow: 0 0 0 3px #F5C419;
       object-fit: cover;
-      background: #FFF;
+      background: #1B3B96;
       display: block;
     }
 
@@ -121,7 +123,7 @@
     }
 
     .par-pill {
-      background: rgba(255, 253, 249, 0.75);
+      background: rgba(255, 253, 249, 0.82);
       color: #1A1614;
       border: 1.5px solid #1B3B96;
       border-radius: 10px;
@@ -140,6 +142,8 @@
       align-items: center;
       justify-content: center;
       margin-top: 2px;
+      min-width: 130px;
+      min-height: 130px;
     }
 
     .qr-caption {
@@ -148,31 +152,44 @@
       font-weight: 800;
       white-space: nowrap;
     }
+
+    .spinner-inline {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: #FFF;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
   <div class="bunting-strip"></div>
+
+  <div id="boxInstalarAppComp" class="install-banner" style="margin-top:12px;">
+    <button type="button" class="btn btn-gold" style="width:100%;" onclick="instalarAppComponente()">📲 Instalar App da Carteirinha no Celular</button>
+  </div>
 
   <div class="tab-switch">
     <button id="btnViewCard" type="button" class="btn btn-primary" onclick="trocarVisao('card')">🪪 Carteirinha Virtual</button>
     <button id="btnViewFreq" type="button" class="btn btn-light" onclick="trocarVisao('freq')">📅 Frequência Mensal</button>
   </div>
 
-  <div id="boxInstalarAppComp" class="install-banner hidden">
-    <button type="button" class="btn btn-gold" style="width:100%;" onclick="instalarAppComponente()">📲 Instalar App Luar 2027 na Tela Inicial</button>
-  </div>
-
   <div id="viewCard" class="id-card-wrapper">
     <div id="carteirinhaCapture" class="luar-card">
-      <img id="cardMolduraImg" class="luar-moldura-img" src="" alt="Moldura Luar do São João">
+      <img id="cardMolduraImg" class="luar-moldura-img" alt="" onload="this.style.display='block'" onerror="this.style.display='none'">
 
       <div class="card-center-zone">
         <div class="card-motto">Cultura viva no coração de quem ama o São João</div>
-        <img id="cFoto" class="avatar-frame" src="./logo-512.png" alt="Foto do Componente">
-        <div class="card-nome" id="cNome">Carregando...</div>
-        <div class="card-meta" id="cPapelPosicao">—</div>
+        <img id="cFoto" class="avatar-frame" src="./icone-app.png" onerror="this.src='./icone-app.png'" alt="Foto do Componente">
+        <div class="card-nome" id="cNome">Informe seu CPF</div>
+        <div class="card-meta" id="cPapelPosicao">LUAR DO SÃO JOÃO 2027</div>
         <span id="cStatusBadge" class="badge st-Ativo">Ativo</span>
-        <div class="par-pill" id="cParInfo">Verificando par no mapa...</div>
+        <div class="par-pill" id="cParInfo">Aguardando identificação por CPF...</div>
         <div class="qr-box">
           <div id="qrcodeContainer"></div>
         </div>
@@ -185,6 +202,7 @@
         🖼️ Trocar Foto da Galeria
         <input type="file" id="inputTrocarFotoGaleria" accept="image/*" style="display:none;" onchange="trocarFotoGaleria(this)">
       </label>
+      <button type="button" class="btn btn-light btn-sm" onclick="abrirModalTrocarCpf()">🔑 Trocar CPF</button>
     </div>
 
     <div style="display:flex; gap:8px; margin-top:8px;">
@@ -228,7 +246,7 @@
           <input type="text" id="inputCpfVinculo" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" oninput="mascararInputCpf(this)">
         </div>
         <div style="display:flex; justify-content:flex-end; gap:8px;">
-          <button type="button" class="btn btn-primary" onclick="confirmarVinculoPorCpf()">Entrar com CPF</button>
+          <button type="button" id="btnEntrarCpf" class="btn btn-primary" onclick="confirmarVinculoPorCpf()">Entrar com CPF</button>
         </div>
       </div>
     </div>
@@ -239,7 +257,7 @@
       <div class="modal-body" style="padding:24px 20px;">
         <div class="confirm-icon-wrap">✨</div>
         <h3 id="cardAvisoTitulo" class="confirm-title">Aviso</h3>
-        <p id="cardAvisoMsg" class="confirm-msg"></p>
+        <p id="cardAvisoMsg" class="confirm-msg" style="white-space:pre-line;"></p>
         <div class="confirm-actions">
           <button type="button" class="btn btn-blue" onclick="fecharModalCardAviso()">Entendi</button>
         </div>
@@ -250,8 +268,20 @@
   <script src="./config.js"></script>
   <script>
     const STORAGE_KEY_CPF = 'luar2027_cpf_travado';
+    const STORAGE_KEY_PROFILE = 'luar2027_profile_cache';
+    const STORAGE_KEY_MOLDURA = 'luar2027_moldura_cache';
     let DATA_COMP = null;
     let deferredInstallCard = null;
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    function isAppInstalado() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
 
     function limparDigitos(v) {
       return String(v || '').replace(/\D/g, '');
@@ -268,16 +298,46 @@
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstallCard = e;
-      document.getElementById('boxInstalarAppComp').classList.remove('hidden');
+      if (!isAppInstalado()) {
+        document.getElementById('boxInstalarAppComp').classList.remove('hidden');
+      }
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallCard = null;
+      document.getElementById('boxInstalarAppComp').classList.add('hidden');
     });
 
     function instalarAppComponente() {
-      if (!deferredInstallCard) return;
-      deferredInstallCard.prompt();
-      deferredInstallCard.userChoice.then(() => {
-        deferredInstallCard = null;
-        document.getElementById('boxInstalarAppComp').classList.add('hidden');
-      });
+      if (deferredInstallCard) {
+        deferredInstallCard.prompt();
+        deferredInstallCard.userChoice.then(() => {
+          deferredInstallCard = null;
+          document.getElementById('boxInstalarAppComp').classList.add('hidden');
+        });
+        return;
+      }
+
+      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      if (isIOS) {
+        mostrarAvisoCard(
+          'No iPhone/iPad (Safari):\n1. Toque no botão Compartilhar (quadrado com seta para cima).\n2. Role e toque em "Adicionar à Tela de Início".\n3. Toque em "Adicionar".',
+          'Instalar App no iPhone'
+        );
+      } else {
+        mostrarAvisoCard(
+          'Para instalar o App da Carteirinha:\n1. Abra este link no Google Chrome (se abriu dentro do WhatsApp ou Google, toque nos 3 pontinhos ⋮ e escolha "Abrir no Chrome").\n2. No Chrome, toque nos 3 pontinhos (⋮) no canto superior direito.\n3. Toque em "Instalar aplicativo" ou "Adicionar à tela inicial".',
+          'Instalar App no Android'
+        );
+      }
+    }
+
+    function aplicarMolduraSegura(uri) {
+      if (!uri) return;
+      const moldPre = document.getElementById('cardMolduraImg');
+      if (!uri.startsWith('data:')) moldPre.crossOrigin = 'anonymous';
+      moldPre.src = uri;
+      try { localStorage.setItem(STORAGE_KEY_MOLDURA, uri); } catch (e) {}
     }
 
     function obterCpfTravado() {
@@ -297,6 +357,11 @@
       try { localStorage.setItem(STORAGE_KEY_CPF, limpo); } catch (e) {}
     }
 
+    function abrirModalTrocarCpf() {
+      document.getElementById('inputCpfVinculo').value = '';
+      document.getElementById('modalVincularCpf').classList.add('open');
+    }
+
     function mostrarAvisoCard(msg, titulo) {
       document.getElementById('cardAvisoTitulo').textContent = titulo || 'Aviso';
       document.getElementById('cardAvisoMsg').textContent = msg;
@@ -307,19 +372,80 @@
       document.getElementById('modalCardAviso').classList.remove('open');
     }
 
+    function setBotaoCpfLoading(loading) {
+      const btn = document.getElementById('btnEntrarCpf');
+      if (!btn) return;
+      btn.disabled = loading;
+      btn.innerHTML = loading
+        ? '<span class="spinner-inline"></span>Carregando...'
+        : 'Entrar com CPF';
+    }
+
     function confirmarVinculoPorCpf() {
       const cpf = limparDigitos(document.getElementById('inputCpfVinculo').value);
       if (cpf.length !== 11) {
         mostrarAvisoCard('Digite um CPF válido com 11 dígitos para acessar seu perfil.', 'CPF Necessário');
         return;
       }
-      document.getElementById('modalVincularCpf').classList.remove('open');
+      setBotaoCpfLoading(true);
+      document.getElementById('cNome').textContent = 'Carregando carteirinha...';
+      document.getElementById('cParInfo').textContent = 'Buscando dados do componente...';
       carregarPerfilComponente(cpf, true);
+    }
+
+    function renderDadosComponenteNaTela(res) {
+      DATA_COMP = res;
+      if (res && res.assets && res.assets.molduraUri) {
+        aplicarMolduraSegura(res.assets.molduraUri);
+      }
+
+      const c = res.componente;
+      document.getElementById('cNome').textContent = c.NomeCompleto;
+      document.getElementById('cPapelPosicao').textContent = c.Papel.toUpperCase() + ' • MAPA: ' + c.PosicaoMapa;
+
+      const st = document.getElementById('cStatusBadge');
+      st.textContent = c.Status;
+      st.className = 'badge st-' + c.Status;
+
+      const fotoEl = document.getElementById('cFoto');
+      if (c.FotoDataUri) {
+        if (!c.FotoDataUri.startsWith('data:')) fotoEl.crossOrigin = 'anonymous';
+        fotoEl.src = c.FotoDataUri;
+      } else {
+        fotoEl.src = './icone-app.png';
+      }
+
+      document.getElementById('cParInfo').textContent = res.parInfo.formado
+        ? '💃🕺 Par (' + c.PosicaoMapa + '): ' + res.parInfo.texto
+        : 'ℹ️ ' + res.parInfo.texto;
+
+      const qrCont = document.getElementById('qrcodeContainer');
+      qrCont.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(qrCont, {
+          text: res.cardLink,
+          width: 118,
+          height: 118,
+          colorDark: '#1A1614',
+          colorLight: '#FFFFFF',
+          correctLevel: QRCode.CorrectLevel.H
+        });
+      }
+
+      renderFrequenciaComponente();
     }
 
     async function carregarPerfilComponente(cpfInicial, deveTravar) {
       const chave = cpfInicial !== undefined ? cpfInicial : obterCpfTravado();
       const cardBaseUrl = window.location.origin + window.location.pathname;
+
+      if (!chave) {
+        setBotaoCpfLoading(false);
+        document.getElementById('cNome').textContent = 'Informe seu CPF';
+        document.getElementById('cParInfo').textContent = 'Aguardando identificação por CPF...';
+        document.getElementById('modalVincularCpf').classList.add('open');
+        return;
+      }
 
       try {
         const res = await apiGet('getComponentePublicProfile', {
@@ -327,56 +453,32 @@
           cardBaseUrl: cardBaseUrl
         });
 
-        if (res && res.assets && res.assets.molduraUri) {
-          const moldPre = document.getElementById('cardMolduraImg');
-          if (!res.assets.molduraUri.startsWith('data:')) moldPre.crossOrigin = 'anonymous';
-          moldPre.src = res.assets.molduraUri;
-        }
+        setBotaoCpfLoading(false);
 
         if (!res || !res.ok) {
-          document.getElementById('cNome').textContent = 'CPF não vinculado';
+          if (res && res.assets && res.assets.molduraUri) {
+            aplicarMolduraSegura(res.assets.molduraUri);
+          }
+          document.getElementById('cNome').textContent = 'CPF não encontrado';
+          document.getElementById('cParInfo').textContent = 'Verifique o número digitado com a coordenação.';
           document.getElementById('modalVincularCpf').classList.add('open');
+          mostrarAvisoCard((res && res.message) || 'CPF não encontrado. Verifique com a coordenação.', 'CPF não encontrado');
           return;
         }
 
-        DATA_COMP = res;
+        document.getElementById('modalVincularCpf').classList.remove('open');
+
         if (deveTravar || !obterCpfTravado()) {
           travarCpfNoAparelho(res.cpfResolvido || chave);
         }
 
-        const c = res.componente;
-        document.getElementById('cNome').textContent = c.NomeCompleto;
-        document.getElementById('cPapelPosicao').textContent = c.Papel.toUpperCase() + ' • MAPA: ' + c.PosicaoMapa;
+        try {
+          localStorage.setItem(STORAGE_KEY_PROFILE, JSON.stringify(res));
+        } catch (e) {}
 
-        const st = document.getElementById('cStatusBadge');
-        st.textContent = c.Status;
-        st.className = 'badge st-' + c.Status;
-
-        if (c.FotoDataUri) {
-          const fotoEl = document.getElementById('cFoto');
-          if (!c.FotoDataUri.startsWith('data:')) fotoEl.crossOrigin = 'anonymous';
-          fotoEl.src = c.FotoDataUri;
-        }
-
-        document.getElementById('cParInfo').textContent = res.parInfo.formado
-          ? '💃🕺 Par (' + c.PosicaoMapa + '): ' + res.parInfo.texto
-          : 'ℹ️ ' + res.parInfo.texto;
-
-        const qrCont = document.getElementById('qrcodeContainer');
-        qrCont.innerHTML = '';
-        if (typeof QRCode !== 'undefined') {
-          new QRCode(qrCont, {
-            text: res.cardLink,
-            width: 118,
-            height: 118,
-            colorDark: '#1A1614',
-            colorLight: '#FFFFFF',
-            correctLevel: QRCode.CorrectLevel.H
-          });
-        }
-
-        renderFrequenciaComponente();
+        renderDadosComponenteNaTela(res);
       } catch (err) {
+        setBotaoCpfLoading(false);
         mostrarAvisoCard('Erro ao conectar com o servidor: ' + err.message, 'Conexão');
       }
     }
@@ -427,6 +529,25 @@
 
     document.addEventListener('DOMContentLoaded', function() {
       document.getElementById('filtroMesComp').value = new Date().toISOString().slice(0, 7);
+
+      if (isAppInstalado()) {
+        document.getElementById('boxInstalarAppComp').classList.add('hidden');
+      }
+
+      try {
+        const molduraCache = localStorage.getItem(STORAGE_KEY_MOLDURA);
+        if (molduraCache) aplicarMolduraSegura(molduraCache);
+
+        const cpfSalvo = obterCpfTravado();
+        const perfilCacheRaw = localStorage.getItem(STORAGE_KEY_PROFILE);
+        if (cpfSalvo && perfilCacheRaw) {
+          const perfilCache = JSON.parse(perfilCacheRaw);
+          if (perfilCache && perfilCache.ok && perfilCache.cpfResolvido === cpfSalvo) {
+            renderDadosComponenteNaTela(perfilCache);
+          }
+        }
+      } catch (e) {}
+
       carregarPerfilComponente();
     });
 
@@ -487,12 +608,6 @@
         pdf.save('Carteirinha_' + DATA_COMP.componente.NomeExibicao + '_Luar2027.pdf');
       });
     }
-
-    if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  });
-}
   </script>
 </body>
 </html>
