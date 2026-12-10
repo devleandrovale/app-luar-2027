@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#1B3B96">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Luar 2027">
+  <link rel="apple-touch-icon" href="./icone-app.png">
+  <link rel="manifest" href="./manifest-card.json">
+  <title>Carteirinha Oficial — Luar do São João 2027</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" async></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" async></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" async></script>
+  <style>
+    body {
+      background-color: #F7EFE1 !important;
+      background-image: none !important;
+      padding-bottom: 30px;
+    }
+
+    .tab-switch {
+      display: flex;
+      gap: 8px;
+      max-width: 440px;
+      margin: 14px auto;
+      padding: 0 14px;
+    }
+    .tab-switch button { flex: 1; }
+
+    .install-banner {
+      max-width: 410px;
+      margin: 12px auto 0;
+      padding: 0 12px;
+    }
+
+    .id-card-wrapper {
+      max-width: 410px;
+      margin: 0 auto;
+      padding: 0 12px;
+    }
+
+    .luar-card {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      min-height: 620px;
+      background-color: #F7EFE1;
+      border: 3px solid #1B3B96;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 12px 28px rgba(43, 33, 27, 0.18);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 92px 44px 86px;
+      text-align: center;
+    }
+
+    .luar-moldura-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      pointer-events: none;
+      z-index: 1;
+      display: none;
+    }
+
+    .card-center-zone {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 268px;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .association-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      margin-bottom: 2px;
+    }
+
+    .association-logo {
+      display: block;
+      max-height: 36px;
+      max-width: 150px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+
+    .card-motto {
+      font-size: 0.57rem;
+      font-weight: 800;
+      font-style: italic;
+      color: #4A1966;
+      white-space: nowrap;
+      line-height: 1.2;
+      margin-bottom: 2px;
+    }
+
+    .avatar-frame {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      border: 3px solid #1B3B96;
+      box-shadow: 0 0 0 3px #F5C419;
+      object-fit: cover;
+      background: #1B3B96;
+      display: block;
+    }
+
+    .card-nome {
+      font-size: 1.02rem;
+      font-weight: 900;
+      color: #1A1614;
+      line-height: 1.15;
+      margin-top: 2px;
+    }
+
+    .card-meta {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #D9381E;
+      letter-spacing: 0.25px;
+    }
+
+    .par-pill {
+      background: rgba(255, 253, 249, 0.82);
+      color: #1A1614;
+      border: 1.5px solid #1B3B96;
+      border-radius: 10px;
+      padding: 4px 8px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      width: 100%;
+    }
+
+    .qr-box {
+      background: #FFFFFF;
+      border: 2px solid #2B211B;
+      border-radius: 10px;
+      padding: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+      min-width: 130px;
+      min-height: 130px;
+    }
+
+    .qr-caption {
+      font-size: 0.6rem;
+      color: #4A1966;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .spinner-inline {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: #FFF;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="bunting-strip"></div>
+
+  <div id="boxInstalarAppComp" class="install-banner">
+    <button id="btnInstallCard" type="button" class="btn btn-gold" style="width:100%;" onclick="instalarAppComponente()">📲 Instalar App Componente</button>
+  </div>
+
+  <div class="tab-switch">
+    <button id="btnViewCard" type="button" class="btn btn-primary" onclick="trocarVisao('card')">🪪 Carteirinha Virtual</button>
+    <button id="btnViewFreq" type="button" class="btn btn-light" onclick="trocarVisao('freq')">📅 Frequência Mensal</button>
+  </div>
+
+  <div id="viewCard" class="id-card-wrapper">
+    <div id="carteirinhaCapture" class="luar-card">
+      <img id="cardMolduraImg" class="luar-moldura-img" alt="" onload="this.style.display='block'" onerror="this.style.display='none'">
+
+      <div class="card-center-zone">
+        <div class="association-header">
+          <img id="cLogoAssociacao" class="association-logo" src="./logo-associacao.png" alt="Logo da Associação" onload="this.style.display='block'" onerror="this.style.display='none'">
+          <div class="card-motto">Cultura viva no coração de quem ama o São João</div>
+        </div>
+        <img id="cFoto" class="avatar-frame" src="./icone-app.png" onerror="this.src='./icone-app.png'" alt="Foto do Componente">
+        <div class="card-nome" id="cNome">Informe seu CPF</div>
+        <div class="card-meta" id="cPapelPosicao">LUAR DO SÃO JOÃO 2027</div>
+        <span id="cStatusBadge" class="badge st-Ativo">Ativo</span>
+        <div class="par-pill" id="cParInfo">Aguardando identificação por CPF...</div>
+        <div class="qr-box">
+          <div id="qrcodeContainer"></div>
+        </div>
+        <div class="qr-caption">LUAR 2027 • QR Code de Acesso aos Ensaios</div>
+      </div>
+    </div>
+
+    <div style="margin-top:12px;">
+      <label class="btn btn-purple btn-sm" style="width:100%; cursor:pointer;">
+        🖼️ Trocar Foto da Galeria
+        <input type="file" id="inputTrocarFotoGaleria" accept="image/*" style="display:none;" onchange="trocarFotoGaleria(this)">
+      </label>
+    </div>
+
+    <div style="display:flex; gap:8px; margin-top:8px;">
+      <button type="button" class="btn btn-blue" style="flex:1;" onclick="baixarCarteirinhaPNG()">📥 Baixar Carteirinha (PNG HD)</button>
+      <button type="button" class="btn btn-gold" style="flex:1;" onclick="baixarCarteirinhaPDF()">📄 Salvar PDF</button>
+    </div>
+  </div>
+
+  <div id="viewFreq" class="id-card-wrapper hidden">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">📊 Minha Frequência Mensal</h3>
+      </div>
+      <div class="field" style="margin-bottom:12px;">
+        <label>Filtrar por Mês</label>
+        <input type="month" id="filtroMesComp" onchange="renderFrequenciaComponente()">
+      </div>
+
+      <div class="kpi-grid" style="grid-template-columns:repeat(2,1fr);">
+        <div class="kpi-box"><div class="kpi-val" style="color:#15803D;" id="mPres">0</div><div class="kpi-lbl">Presenças</div></div>
+        <div class="kpi-box"><div class="kpi-val" style="color:#1B3B96;" id="mPerc">0%</div><div class="kpi-lbl">Frequência</div></div>
+        <div class="kpi-box"><div class="kpi-val" style="color:#D97706;" id="mJust">0</div><div class="kpi-lbl">Faltas Justif.</div></div>
+        <div class="kpi-box"><div class="kpi-val" style="color:#DC2626;" id="mInjust">0</div><div class="kpi-lbl">Sem Justificativa</div></div>
+      </div>
+
+      <div id="listaHistoricoEnsaios"></div>
+    </div>
+  </div>
+
+  <div id="modalVincularCpf" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 class="card-title">Acessar com Seu CPF</h3>
+      </div>
+      <div class="modal-body">
+        <p style="margin-top:0; font-size:0.86rem; color:#44403C;">
+          Informe o seu <strong>CPF</strong> para vincular este aparelho e acessar apenas a sua carteirinha e a sua frequência.
+        </p>
+        <div class="field" style="margin-bottom:14px;">
+          <label>Seu CPF</label>
+          <input type="text" id="inputCpfVinculo" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" oninput="mascararInputCpf(this)">
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" id="btnEntrarCpf" class="btn btn-primary" onclick="confirmarVinculoPorCpf()">Entrar com CPF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalCardAviso" class="modal-backdrop">
+    <div class="modal-box confirm-box">
+      <div class="modal-body" style="padding:24px 20px;">
+        <div class="confirm-icon-wrap">✨</div>
+        <h3 id="cardAvisoTitulo" class="confirm-title">Aviso</h3>
+        <p id="cardAvisoMsg" class="confirm-msg" style="white-space:pre-line;"></p>
+        <div class="confirm-actions">
+          <button type="button" class="btn btn-blue" onclick="fecharModalCardAviso()">Entendi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./config.js"></script>
+  <script>
+    const STORAGE_KEY_CPF = 'luar2027_cpf_travado';
+    const STORAGE_KEY_PROFILE = 'luar2027_profile_cache';
+    const STORAGE_KEY_MOLDURA = 'luar2027_moldura_cache';
+    let DATA_COMP = null;
+    let deferredInstallCard = null;
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    function isStandaloneApp() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function atualizarEstadoBotaoInstalacao() {
+      const box = document.getElementById('boxInstalarAppComp');
+      if (!box) return;
+      box.classList.toggle('hidden', isStandaloneApp());
+    }
+
+    function limparDigitos(v) {
+      return String(v || '').replace(/\D/g, '');
+    }
+
+    function mascararInputCpf(input) {
+      let d = limparDigitos(input.value).slice(0, 11);
+      if (d.length > 9) d = d.replace(/(\d{3})(\d{3})(\d{3})(\d{1,2})/, '$1.$2.$3-$4');
+      else if (d.length > 6) d = d.replace(/(\d{3})(\d{3})(\d{1,3})/, '$1.$2.$3');
+      else if (d.length > 3) d = d.replace(/(\d{3})(\d{1,3})/, '$1.$2');
+      input.value = d;
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallCard = e;
+      atualizarEstadoBotaoInstalacao();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallCard = null;
+      atualizarEstadoBotaoInstalacao();
+    });
+
+    function instalarAppComponente() {
+      if (deferredInstallCard) {
+        deferredInstallCard.prompt();
+        deferredInstallCard.userChoice.then(() => {
+          deferredInstallCard = null;
+          atualizarEstadoBotaoInstalacao();
+        });
+        return;
+      }
+
+      if (window.matchMedia('(display-mode: browser)').matches) {
+        mostrarAvisoCard(
+          'Toque no menu do navegador (⋮ ou Compartilhar) e escolha "Instalar aplicativo" ou "Adicionar à tela inicial" para instalar o App do Componente.',
+          'Instalar App Componente'
+        );
+      }
+    }
+
+    function aplicarMolduraSegura(uri) {
+      if (!uri) return;
+      const moldPre = document.getElementById('cardMolduraImg');
+      if (!uri.startsWith('data:')) moldPre.crossOrigin = 'anonymous';
+      moldPre.src = uri;
+      try { localStorage.setItem(STORAGE_KEY_MOLDURA, uri); } catch (e) {}
+    }
+
+    function obterCpfTravado() {
+      const qs = new URLSearchParams(window.location.search);
+      const fromUrl = limparDigitos(qs.get('cpf') || qs.get('token') || qs.get('id') || '');
+      if (fromUrl) return fromUrl;
+      try {
+        return limparDigitos(localStorage.getItem(STORAGE_KEY_CPF) || '');
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function travarCpfNoAparelho(val) {
+      const limpo = limparDigitos(val);
+      if (!limpo) return;
+      try { localStorage.setItem(STORAGE_KEY_CPF, limpo); } catch (e) {}
+    }
+
+    function mostrarAvisoCard(msg, titulo) {
+      document.getElementById('cardAvisoTitulo').textContent = titulo || 'Aviso';
+      document.getElementById('cardAvisoMsg').textContent = msg;
+      document.getElementById('modalCardAviso').classList.add('open');
+    }
+
+    function fecharModalCardAviso() {
+      document.getElementById('modalCardAviso').classList.remove('open');
+    }
+
+    function setBotaoCpfLoading(loading) {
+      const btn = document.getElementById('btnEntrarCpf');
+      if (!btn) return;
+      btn.disabled = loading;
+      btn.innerHTML = loading
+        ? '<span class="spinner-inline"></span>Carregando...'
+        : 'Entrar com CPF';
+    }
+
+    function confirmarVinculoPorCpf() {
+      const cpf = limparDigitos(document.getElementById('inputCpfVinculo').value);
+      if (cpf.length !== 11) {
+        mostrarAvisoCard('Digite um CPF válido com 11 dígitos para acessar seu perfil.', 'CPF Necessário');
+        return;
+      }
+      setBotaoCpfLoading(true);
+      document.getElementById('cNome').textContent = 'Carregando carteirinha...';
+      document.getElementById('cParInfo').textContent = 'Buscando dados do componente...';
+      carregarPerfilComponente(cpf, true);
+    }
+
+    function renderDadosComponenteNaTela(res) {
+      DATA_COMP = res;
+      if (res && res.assets && res.assets.molduraUri) {
+        aplicarMolduraSegura(res.assets.molduraUri);
+      }
+
+      const c = res.componente;
+      document.getElementById('cNome').textContent = c.NomeCompleto;
+      document.getElementById('cPapelPosicao').textContent = c.Papel.toUpperCase() + ' • MAPA: ' + c.PosicaoMapa;
+
+      const st = document.getElementById('cStatusBadge');
+      st.textContent = c.Status;
+      st.className = 'badge st-' + c.Status;
+
+      const fotoEl = document.getElementById('cFoto');
+      if (c.FotoDataUri) {
+        if (!c.FotoDataUri.startsWith('data:')) fotoEl.crossOrigin = 'anonymous';
+        fotoEl.src = c.FotoDataUri;
+      } else {
+        fotoEl.src = './icone-app.png';
+      }
+
+      document.getElementById('cParInfo').textContent = res.parInfo.formado
+        ? '💃🕺 Par (' + c.PosicaoMapa + '): ' + res.parInfo.texto
+        : 'ℹ️ ' + res.parInfo.texto;
+
+      const qrCont = document.getElementById('qrcodeContainer');
+      qrCont.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(qrCont, {
+          text: res.cardLink,
+          width: 118,
+          height: 118,
+          colorDark: '#1A1614',
+          colorLight: '#FFFFFF',
+          correctLevel: QRCode.CorrectLevel.H
+        });
+      }
+
+      renderFrequenciaComponente();
+      atualizarEstadoBotaoInstalacao();
+    }
+
+    async function carregarPerfilComponente(cpfInicial, deveTravar) {
+      const chave = cpfInicial !== undefined ? cpfInicial : obterCpfTravado();
+      const cardBaseUrl = window.location.origin + window.location.pathname;
+
+      if (!chave) {
+        setBotaoCpfLoading(false);
+        document.getElementById('cNome').textContent = 'Informe seu CPF';
+        document.getElementById('cParInfo').textContent = 'Aguardando identificação por CPF...';
+        document.getElementById('modalVincularCpf').classList.add('open');
+        atualizarEstadoBotaoInstalacao();
+        return;
+      }
+
+      try {
+        const res = await apiGet('getComponentePublicProfile', {
+          cpf: chave,
+          cardBaseUrl: cardBaseUrl
+        });
+
+        setBotaoCpfLoading(false);
+
+        if (!res || !res.ok) {
+          if (res && res.assets && res.assets.molduraUri) {
+            aplicarMolduraSegura(res.assets.molduraUri);
+          }
+          document.getElementById('cNome').textContent = 'CPF não encontrado';
+          document.getElementById('cParInfo').textContent = 'Verifique o número digitado com a coordenação.';
+          document.getElementById('modalVincularCpf').classList.add('open');
+          atualizarEstadoBotaoInstalacao();
+          mostrarAvisoCard((res && res.message) || 'CPF não encontrado. Verifique com a coordenação.', 'CPF não encontrado');
+          return;
+        }
+
+        document.getElementById('modalVincularCpf').classList.remove('open');
+
+        if (deveTravar || !obterCpfTravado()) {
+          travarCpfNoAparelho(res.cpfResolvido || chave);
+        }
+
+        try {
+          localStorage.setItem(STORAGE_KEY_PROFILE, JSON.stringify(res));
+        } catch (e) {}
+
+        renderDadosComponenteNaTela(res);
+      } catch (err) {
+        setBotaoCpfLoading(false);
+        atualizarEstadoBotaoInstalacao();
+        mostrarAvisoCard('Erro ao conectar com o servidor: ' + err.message, 'Conexão');
+      }
+    }
+
+    function trocarFotoGaleria(input) {
+      if (!input.files || !input.files[0]) return;
+      const chave = obterCpfTravado();
+      if (!chave) {
+        document.getElementById('modalVincularCpf').classList.add('open');
+        input.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = async function() {
+          const canvas = document.createElement('canvas');
+          const max = 480;
+          const scale = Math.min(max / img.width, max / img.height, 1);
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const fotoComprimida = canvas.toDataURL('image/jpeg', 0.82);
+
+          document.getElementById('cFoto').src = fotoComprimida;
+
+          try {
+            const resp = await apiPost('atualizarFotoComponentePortal', {
+              cpf: chave,
+              fotoBase64: fotoComprimida
+            });
+            if (resp && resp.ok) {
+              if (resp.fotoDataUri) document.getElementById('cFoto').src = resp.fotoDataUri;
+              mostrarAvisoCard('Foto da carteirinha atualizada com sucesso!', 'Foto Atualizada');
+            } else {
+              mostrarAvisoCard(resp.error || 'Erro ao salvar foto.', 'Erro');
+            }
+          } catch (err) {
+            mostrarAvisoCard('Não foi possível salvar a foto: ' + err.message, 'Erro');
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(input.files[0]);
+      input.value = '';
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      document.getElementById('filtroMesComp').value = new Date().toISOString().slice(0, 7);
+      atualizarEstadoBotaoInstalacao();
+
+      try {
+        const molduraCache = localStorage.getItem(STORAGE_KEY_MOLDURA);
+        if (molduraCache) aplicarMolduraSegura(molduraCache);
+
+        const cpfSalvo = obterCpfTravado();
+        const perfilCacheRaw = localStorage.getItem(STORAGE_KEY_PROFILE);
+        if (cpfSalvo && perfilCacheRaw) {
+          const perfilCache = JSON.parse(perfilCacheRaw);
+          if (perfilCache && perfilCache.ok && perfilCache.cpfResolvido === cpfSalvo) {
+            renderDadosComponenteNaTela(perfilCache);
+          }
+        }
+      } catch (e) {}
+
+      carregarPerfilComponente();
+    });
+
+    function trocarVisao(v) {
+      document.getElementById('viewCard').classList.toggle('hidden', v !== 'card');
+      document.getElementById('viewFreq').classList.toggle('hidden', v !== 'freq');
+      document.getElementById('btnViewCard').className = v === 'card' ? 'btn btn-primary' : 'btn btn-light';
+      document.getElementById('btnViewFreq').className = v === 'freq' ? 'btn btn-primary' : 'btn btn-light';
+    }
+
+    function renderFrequenciaComponente() {
+      if (!DATA_COMP) return;
+      const mes = document.getElementById('filtroMesComp').value;
+      const regs = DATA_COMP.frequencia.filter(f => !mes || String(f.DataEnsaio).startsWith(mes));
+
+      let p = 0, fj = 0, fi = 0;
+      regs.forEach(r => {
+        if (r.StatusPresenca === 'Presente') p++;
+        else if (r.StatusPresenca === 'Falta Justificada') fj++;
+        else if (r.StatusPresenca === 'Falta Injustificada') fi++;
+      });
+      const total = p + fj + fi;
+      document.getElementById('mPres').textContent = p;
+      document.getElementById('mJust').textContent = fj;
+      document.getElementById('mInjust').textContent = fi;
+      document.getElementById('mPerc').textContent = total > 0 ? Math.round((p / total) * 100) + '%' : '—';
+
+      document.getElementById('listaHistoricoEnsaios').innerHTML = regs.map(r => {
+        const bCls = r.StatusPresenca === 'Presente' ? 'st-Ativo' : (r.StatusPresenca === 'Falta Justificada' ? 'st-Alerta' : 'st-Bloqueado');
+        return `<div style="padding:10px 0; border-bottom:1px solid #E5E7EB; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <strong style="font-size:0.86rem;">${r.TituloEnsaio}</strong>
+            <div style="font-size:0.75rem; color:#57534E;">${r.DataEnsaio}${r.TipoJustificativa ? ' • ' + r.TipoJustificativa : ''}</div>
+          </div>
+          <span class="badge ${bCls}">${r.StatusPresenca}</span>
+        </div>`;
+      }).join('') || '<p style="font-size:0.85rem; color:#57534E;">Nenhum ensaio registrado neste mês.</p>';
+    }
+
+    function baixarCarteirinhaPNG() {
+      if (!DATA_COMP || typeof html2canvas === 'undefined') return;
+      const el = document.getElementById('carteirinhaCapture');
+      html2canvas(el, { scale: 3, useCORS: true, allowTaint: true, backgroundColor: '#F7EFE1' }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = 'Carteirinha_' + DATA_COMP.componente.NomeExibicao + '_Luar2027.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      });
+    }
+
+    function baixarCarteirinhaPDF() {
+      if (!DATA_COMP || typeof html2canvas === 'undefined' || !window.jspdf) return;
+      const el = document.getElementById('carteirinhaCapture');
+      html2canvas(el, { scale: 3, useCORS: true, allowTaint: true, backgroundColor: '#F7EFE1' }).then(canvas => {
+        const jsPDF = window.jspdf.jsPDF;
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a6' });
+        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 5, 5, 95, 138);
+        pdf.save('Carteirinha_' + DATA_COMP.componente.NomeExibicao + '_Luar2027.pdf');
+      });
+    }
+  </script>
+</body>
+</html>
