@@ -56,7 +56,7 @@
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      padding: 126px 40px 80px;
+      padding: 138px 40px 76px;
       text-align: center;
     }
 
@@ -73,17 +73,32 @@
 
     .association-logo {
       position: absolute;
-      top: 68px;
+      top: 56px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 3;
-      max-height: 70px;
-      max-width: 235px;
+      max-height: 66px;
+      max-width: 230px;
       width: auto;
       height: auto;
       object-fit: contain;
       pointer-events: none;
       display: none;
+    }
+
+    .card-motto {
+      position: absolute;
+      top: 125px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 3;
+      font-size: 0.57rem;
+      font-weight: 800;
+      font-style: italic;
+      color: #4A1966;
+      white-space: nowrap;
+      line-height: 1.2;
+      pointer-events: none;
     }
 
     .card-center-zone {
@@ -101,19 +116,9 @@
       gap: 4px;
     }
 
-    .card-motto {
-      font-size: 0.57rem;
-      font-weight: 800;
-      font-style: italic;
-      color: #4A1966;
-      white-space: nowrap;
-      line-height: 1.2;
-      margin-bottom: 2px;
-    }
-
     .avatar-frame {
-      width: 84px;
-      height: 84px;
+      width: 108px;
+      height: 108px;
       border-radius: 50%;
       border: 3px solid #1B3B96;
       box-shadow: 0 0 0 3px #F5C419;
@@ -157,8 +162,8 @@
       align-items: center;
       justify-content: center;
       margin-top: 2px;
-      min-width: 124px;
-      min-height: 124px;
+      min-width: 118px;
+      min-height: 118px;
     }
 
     .qr-caption {
@@ -198,9 +203,9 @@
     <div id="carteirinhaCapture" class="luar-card">
       <img id="cardMolduraImg" class="luar-moldura-img" alt="" onload="this.style.display='block'" onerror="this.style.display='none'">
       <img id="cLogoAssociacao" class="association-logo" src="./logo-associacao.png" alt="Logo da Associação" onload="this.style.display='block'" onerror="this.style.display='none'">
+      <div class="card-motto">Cultura viva no coração de quem ama o São João</div>
 
       <div class="card-center-zone">
-        <div class="card-motto">Cultura viva no coração de quem ama o São João</div>
         <img id="cFoto" class="avatar-frame" src="./icone-app.png" onerror="this.src='./icone-app.png'" alt="Foto do Componente">
         <div class="card-nome" id="cNome">Informe seu CPF</div>
         <div class="card-meta" id="cPapelPosicao">LUAR DO SÃO JOÃO 2027</div>
@@ -432,8 +437,8 @@
       if (typeof QRCode !== 'undefined') {
         new QRCode(qrCont, {
           text: res.cardLink,
-          width: 112,
-          height: 112,
+          width: 106,
+          height: 106,
           colorDark: '#1A1614',
           colorLight: '#FFFFFF',
           correctLevel: QRCode.CorrectLevel.H
