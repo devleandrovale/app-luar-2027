@@ -116,7 +116,7 @@
     <section id="tab-componentes" class="tab-section hidden">
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">💃🕺 Elenco & Equipe (Cavalheiros, Damas, Produção e Teatro)</h2>
+          <h2 class="card-title">💃🕺 Elenco & Equipe (Cavalheiros, Damas, Produção, Teatro, Coordenação, Diretoria e Presidente)</h2>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn btn-gold" onclick="copiarLinkAppComponenteGeral()">📱 Link Geral App Componente</button>
             <button type="button" class="btn btn-primary" onclick="abrirModalComponente()">+ Cadastrar Componente</button>
@@ -132,6 +132,9 @@
               <option value="Dama">Dama</option>
               <option value="Produção">Produção</option>
               <option value="Teatro">Teatro</option>
+              <option value="Coordenação">Coordenação</option>
+              <option value="Diretoria">Diretoria</option>
+              <option value="Presidente">Presidente</option>
             </select>
           </div>
           <div class="field">
@@ -184,6 +187,9 @@
               <option value="Dama">Dama</option>
               <option value="Produção">Produção</option>
               <option value="Teatro">Teatro</option>
+              <option value="Coordenação">Coordenação</option>
+              <option value="Diretoria">Diretoria</option>
+              <option value="Presidente">Presidente</option>
             </select>
           </div>
           <div class="field">
@@ -238,6 +244,9 @@
                 <option value="Dama">Dama</option>
                 <option value="Produção">Produção</option>
                 <option value="Teatro">Teatro</option>
+                <option value="Coordenação">Coordenação</option>
+                <option value="Diretoria">Diretoria</option>
+                <option value="Presidente">Presidente</option>
               </select>
             </div>
             <div class="field">
@@ -471,6 +480,11 @@
       else if (d.length > 6) d = d.replace(/(\d{3})(\d{3})(\d{1,3})/, '$1.$2.$3');
       else if (d.length > 3) d = d.replace(/(\d{3})(\d{1,3})/, '$1.$2');
       input.value = d;
+    }
+
+    function formatarMensagemPresenca(nomeComponente) {
+      const nomeLimpo = String(nomeComponente || 'Componente').trim();
+      return `Presença confirmada no ensaio para "${nomeLimpo}".`;
     }
 
     window.addEventListener('beforeinstallprompt', (e) => {
@@ -839,9 +853,6 @@
           fb.style.color = '#FBBF24';
           fb.textContent = '⚠️ ' + res.message;
         } else if (res.ok) {
-          fb.style.color = '#4ADE80';
-          fb.textContent = '✅ ' + res.message;
-
           const chave = extrairChaveQrFront(qrText);
           const chaveCpf = limparCpfJs(chave);
           const comp = STATE.componentes.find(c =>
@@ -849,6 +860,13 @@
             String(c.Token) === chave ||
             (chaveCpf.length === 11 && limparCpfJs(c.CPF) === chaveCpf)
           );
+          const nomeComp = (comp && comp.NomeCompleto) || res.nomeComponente || chave;
+          const msgConfirmada = formatarMensagemPresenca(nomeComp);
+
+          fb.style.color = '#4ADE80';
+          fb.textContent = '✅ ' + msgConfirmada;
+          document.getElementById('statusTopo').textContent = msgConfirmada;
+
           if (comp) {
             darBaixaLocalImediata(idEnsaio, comp.ID, 'Presente', 'QR_CODE');
           }
@@ -922,6 +940,8 @@
     async function marcarPresenteManual(compId) {
       const idEnsaio = document.getElementById('selectEnsaioAtivo').value;
       if (!idEnsaio) return;
+      const comp = STATE.componentes.find(c => String(c.ID) === String(compId));
+      const nomeComp = (comp && comp.NomeCompleto) || compId;
       darBaixaLocalImediata(idEnsaio, compId, 'Presente', 'MANUAL');
       await apiPost('registrarFrequencia', {
         idEnsaio: idEnsaio,
@@ -929,6 +949,7 @@
         statusPresenca: 'Presente',
         metodo: 'MANUAL'
       });
+      document.getElementById('statusTopo').textContent = formatarMensagemPresenca(nomeComp);
       carregarDados(idEnsaio);
     }
 
