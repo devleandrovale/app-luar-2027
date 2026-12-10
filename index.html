@@ -72,8 +72,8 @@
         </div>
 
         <div class="field" style="margin-bottom:10px;">
-          <label>Chamada Manual (Buscar por Nome, Apelido ou Posição)</label>
-          <input type="text" id="buscaChamada" placeholder="Digite nome, apelido ou A1..." oninput="renderListaChamadaManual()">
+          <label>Chamada Manual (Buscar por Nome, Apelido, CPF ou Posição)</label>
+          <input type="text" id="buscaChamada" placeholder="Digite nome, apelido, CPF ou A1..." oninput="renderListaChamadaManual()">
         </div>
         <div id="listaChamadaManual"></div>
       </div>
@@ -90,7 +90,7 @@
         </div>
 
         <div class="form-grid" style="margin-bottom:12px;">
-          <div class="field"><input type="text" id="filtroCompTexto" placeholder="Buscar por nome, apelido, bairro..." oninput="renderComponentes()"></div>
+          <div class="field"><input type="text" id="filtroCompTexto" placeholder="Buscar por nome, apelido, CPF, bairro..." oninput="renderComponentes()"></div>
           <div class="field">
             <select id="filtroCompPapel" onchange="renderComponentes()">
               <option value="TODOS">Todos os Papéis</option>
@@ -186,7 +186,6 @@
     <button type="button" class="nav-item" onclick="mudarAba('relatorios', this)"><span>📄</span><span>Relatórios</span></button>
   </nav>
 
-  <!-- Modais idênticos ao sistema original -->
   <div id="modalComponente" class="modal-backdrop">
     <div class="modal-box">
       <div class="modal-head">
@@ -207,6 +206,7 @@
               </select>
             </div>
             <div class="field"><label>Nome Completo *</label><input type="text" id="compNome" required></div>
+            <div class="field"><label>CPF (Acesso à Carteirinha) *</label><input type="text" id="compCpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" oninput="mascararCpfForm(this)" required></div>
             <div class="field"><label>Apelido</label><input type="text" id="compApelido" placeholder="Opcional"></div>
             <div class="field"><label>Idade</label><input type="number" id="compIdade" min="10" max="90"></div>
             <div class="field">
@@ -402,6 +402,24 @@
     };
     let CONFIRM_RESOLVER = null;
 
+    function limparCpfJs(v) {
+      return String(v || '').replace(/\D/g, '');
+    }
+
+    function formatarCpfDisplay(v) {
+      const d = limparCpfJs(v);
+      if (d.length !== 11) return d;
+      return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+    }
+
+    function mascararCpfForm(input) {
+      let d = limparCpfJs(input.value).slice(0, 11);
+      if (d.length > 9) d = d.replace(/(\d{3})(\d{3})(\d{3})(\d{1,2})/, '$1.$2.$3-$4');
+      else if (d.length > 6) d = d.replace(/(\d{3})(\d{3})(\d{1,3})/, '$1.$2.$3');
+      else if (d.length > 3) d = d.replace(/(\d{3})(\d{1,3})/, '$1.$2');
+      input.value = d;
+    }
+
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       STATE.deferredPrompt = e;
@@ -427,7 +445,7 @@
         navigator.clipboard.writeText(url).catch(() => {});
       }
       abrirAvisoModal(
-        'Link geral do App do Componente copiado:\n' + url + '\n\nAo abrir no celular, o componente instala o app com a logo e entra usando apenas o código/token dele.',
+        'Link geral do App do Componente copiado:\n' + url + '\n\nAo abrir no celular, o componente instala o app com a logo e entra informando apenas o próprio CPF.',
         'App do Componente'
       );
     }
@@ -668,13 +686,15 @@
     function renderListaChamadaManual() {
       const idEnsaio = document.getElementById('selectEnsaioAtivo').value;
       const termo = (document.getElementById('buscaChamada').value || '').toLowerCase();
+      const termoDigitos = limparCpfJs(termo);
       const mapaPresenca = {};
       STATE.frequencia.filter(f => f.ID_Ensaio === idEnsaio).forEach(f => { mapaPresenca[f.ID_Componente] = f.StatusPresenca; });
 
       const lista = STATE.componentes.filter(c =>
         c.NomeCompleto.toLowerCase().includes(termo) ||
         String(c.Apelido || '').toLowerCase().includes(termo) ||
-        String(c.PosicaoMapa || '').toLowerCase().includes(termo)
+        String(c.PosicaoMapa || '').toLowerCase().includes(termo) ||
+        (termoDigitos && limparCpfJs(c.CPF).includes(termoDigitos))
       );
 
       document.getElementById('listaChamadaManual').innerHTML = lista.map(c => {
@@ -739,6 +759,7 @@
 
     function renderComponentes() {
       const txt = (document.getElementById('filtroCompTexto').value || '').toLowerCase();
+      const txtDigitos = limparCpfJs(txt);
       const papel = document.getElementById('filtroCompPapel').value;
       const status = document.getElementById('filtroCompStatus').value;
       const cardBase = getGitHubBaseUrl() + 'card.html';
@@ -748,11 +769,15 @@
         if (status !== 'TODOS' && c.Status !== status) return false;
         return c.NomeCompleto.toLowerCase().includes(txt) ||
                String(c.Apelido || '').toLowerCase().includes(txt) ||
-               String(c.Bairro || '').toLowerCase().includes(txt);
+               String(c.Bairro || '').toLowerCase().includes(txt) ||
+               (txtDigitos && limparCpfJs(c.CPF).includes(txtDigitos));
       });
 
       document.getElementById('gridComponentes').innerHTML = list.map(c => {
-        const linkCard = `${cardBase}?token=${encodeURIComponent(c.Token)}`;
+        const cpfLimpo = limparCpfJs(c.CPF);
+        const paramAcesso = cpfLimpo ? `cpf=${encodeURIComponent(cpfLimpo)}` : `token=${encodeURIComponent(c.Token)}`;
+        const linkCard = `${cardBase}?${paramAcesso}`;
+        const cpfTexto = cpfLimpo ? formatarCpfDisplay(cpfLimpo) : 'Não cadastrado';
         const foto = c.FotoThumb || './logo-512.png';
         return `<div class="kpi-box" style="display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
           <div style="display:flex; gap:10px; align-items:center;">
@@ -761,7 +786,7 @@
               <div style="font-weight:900; font-size:0.95rem;">${c.NomeCompleto}</div>
               <div style="font-size:0.78rem; color:#57534E;">${c.Apelido ? '"' + c.Apelido + '" • ' : ''}${c.Papel} • ${c.Idade || '?'} anos</div>
               <div style="font-size:0.75rem;">Mapa: <strong>${c.PosicaoMapa || 'A definir'}</strong> • ${c.Zona} (${c.Bairro || '—'})</div>
-              <div style="font-size:0.72rem; color:#1B3B96; font-weight:800;">Código: ${c.ID}</div>
+              <div style="font-size:0.72rem; color:${cpfLimpo ? '#1B3B96' : '#DC2626'}; font-weight:800;">CPF: ${cpfTexto}</div>
             </div>
           </div>
           <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -793,6 +818,7 @@
         document.getElementById('compId').value = comp.ID;
         document.getElementById('compPapel').value = comp.Papel;
         document.getElementById('compNome').value = comp.NomeCompleto;
+        document.getElementById('compCpf').value = comp.CPF ? formatarCpfDisplay(comp.CPF) : '';
         document.getElementById('compApelido').value = comp.Apelido || '';
         document.getElementById('compIdade').value = comp.Idade || '';
         document.getElementById('compZona').value = comp.Zona || 'Zona Norte';
@@ -804,6 +830,7 @@
         document.getElementById('tituloModalComp').textContent = 'Novo Componente';
         document.getElementById('compId').value = '';
         document.getElementById('compNome').value = '';
+        document.getElementById('compCpf').value = '';
         document.getElementById('compApelido').value = '';
         document.getElementById('compIdade').value = '';
         document.getElementById('compBairro').value = '';
@@ -858,10 +885,15 @@
 
     async function salvarFormComponente(e) {
       e.preventDefault();
-      await apiPost('saveComponente', {
+      const cpfLimpo = limparCpfJs(document.getElementById('compCpf').value);
+      if (cpfLimpo.length !== 11) {
+        return abrirAvisoModal('Informe um CPF válido com 11 dígitos.', 'CPF Inválido');
+      }
+      const res = await apiPost('saveComponente', {
         ID: document.getElementById('compId').value,
         Papel: document.getElementById('compPapel').value,
         NomeCompleto: document.getElementById('compNome').value,
+        CPF: cpfLimpo,
         Apelido: document.getElementById('compApelido').value,
         Idade: document.getElementById('compIdade').value,
         Zona: document.getElementById('compZona').value,
@@ -869,6 +901,9 @@
         PosicaoMapa: document.getElementById('compPosicao').value,
         FotoBase64: STATE.fotoTempBase64
       });
+      if (res && !res.ok) {
+        return abrirAvisoModal(res.error || 'Erro ao salvar componente.', 'Erro');
+      }
       fecharModal('modalComponente');
       carregarDados();
     }
