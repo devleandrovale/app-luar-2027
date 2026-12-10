@@ -58,7 +58,7 @@
         <div class="form-grid" style="margin-bottom:14px;">
           <div class="field">
             <label>Selecione o Ensaio para Chamada</label>
-            <select id="selectEnsaioAtivo" onchange="renderListaChamadaManual()"></select>
+            <select id="selectEnsaioAtivo" onchange="sincronizarEnsaioSelecionado(this.value)"></select>
           </div>
           <div class="field" style="display:flex; align-items:flex-end; gap:8px;">
             <button type="button" class="btn btn-primary" style="width:100%;" onclick="toggleLeitorQR()">📷 Ler QR Code na Entrada</button>
@@ -79,6 +79,37 @@
           <input type="text" id="buscaChamada" placeholder="Digite nome, apelido, CPF ou A1..." oninput="renderListaChamadaManual()">
         </div>
         <div id="listaChamadaManual"></div>
+      </div>
+    </section>
+
+    <section id="tab-frequencia" class="tab-section hidden">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">✅ Frequência do Ensaio Atual</h2>
+            <small id="freqEnsaioAtualInfo" style="color:#57534E; font-weight:700;">Nenhum ensaio selecionado.</small>
+          </div>
+          <div class="field" style="min-width:240px; margin:0;">
+            <select id="selectEnsaioFrequencia" onchange="sincronizarEnsaioSelecionado(this.value)"></select>
+          </div>
+        </div>
+
+        <div class="kpi-grid" style="grid-template-columns:repeat(2,1fr); margin-bottom:14px;">
+          <div class="kpi-box">
+            <div class="kpi-val" style="color:#15803D;" id="freqQtdPresentes">0</div>
+            <div class="kpi-lbl">Presentes no Ensaio</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-val" style="color:#D97706;" id="freqQtdFaltam">0</div>
+            <div class="kpi-lbl">Faltam Registrar</div>
+          </div>
+        </div>
+
+        <div class="field" style="margin-bottom:12px;">
+          <input type="text" id="buscaFreqPresentes" placeholder="Filtrar presentes por nome, apelido, papel ou posição..." oninput="renderAbaFrequencia()">
+        </div>
+
+        <div id="listaPresentesEnsaio"></div>
       </div>
     </section>
 
@@ -183,6 +214,7 @@
 
   <nav class="nav-bar">
     <button type="button" class="nav-item active" onclick="mudarAba('checkin', this)"><span>📷</span><span>Check-in</span></button>
+    <button type="button" class="nav-item" onclick="mudarAba('frequencia', this)"><span>✅</span><span>Frequência</span></button>
     <button type="button" class="nav-item" onclick="mudarAba('componentes', this)"><span>👥</span><span>Elenco</span></button>
     <button type="button" class="nav-item" onclick="mudarAba('mapa', this)"><span>🗺️</span><span>MAPA</span></button>
     <button type="button" class="nav-item" onclick="mudarAba('disciplina', this)"><span>⚠️</span><span>3 Faltas</span></button>
@@ -528,6 +560,7 @@
         atualizarKPIs();
         popularEnsaios(ensaioPreferidoId);
         renderListaChamadaManual();
+        renderAbaFrequencia();
         renderComponentes();
         renderMapa();
         renderDisciplina();
@@ -550,6 +583,7 @@
       document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
       if (btn) btn.classList.add('active');
       if (nome !== 'checkin') pararLeitorQR();
+      if (nome === 'frequencia') renderAbaFrequencia();
     }
 
     function atualizarKPIs() {
@@ -561,18 +595,100 @@
 
     function popularEnsaios(ensaioPreferidoId) {
       const sel1 = document.getElementById('selectEnsaioAtivo');
+      const selFreq = document.getElementById('selectEnsaioFrequencia');
       const sel2 = document.getElementById('relEnsaio');
-      const atual = ensaioPreferidoId || sel1.value;
+      const atual = ensaioPreferidoId || sel1.value || selFreq.value;
       sel1.innerHTML = '';
+      selFreq.innerHTML = '';
       sel2.innerHTML = '<option value="TODOS">Todos os Ensaios</option>';
       STATE.ensaios.forEach(e => {
         const opt = `<option value="${e.ID_Ensaio}">${e.Data} — ${e.Titulo} (${e.Status || 'Aberto'})</option>`;
         sel1.innerHTML += opt;
+        selFreq.innerHTML += opt;
         sel2.innerHTML += opt;
       });
       if (atual && STATE.ensaios.some(e => String(e.ID_Ensaio) === String(atual))) {
         sel1.value = atual;
+        selFreq.value = atual;
+      } else if (STATE.ensaios.length > 0) {
+        sel1.value = STATE.ensaios[0].ID_Ensaio;
+        selFreq.value = STATE.ensaios[0].ID_Ensaio;
       }
+    }
+
+    function sincronizarEnsaioSelecionado(novoId) {
+      const sel1 = document.getElementById('selectEnsaioAtivo');
+      const selFreq = document.getElementById('selectEnsaioFrequencia');
+      if (sel1 && String(sel1.value) !== String(novoId)) sel1.value = novoId;
+      if (selFreq && String(selFreq.value) !== String(novoId)) selFreq.value = novoId;
+      renderListaChamadaManual();
+      renderAbaFrequencia();
+    }
+
+    function renderAbaFrequencia() {
+      const selFreq = document.getElementById('selectEnsaioFrequencia');
+      const idEnsaio = selFreq ? selFreq.value : document.getElementById('selectEnsaioAtivo').value;
+      const infoEl = document.getElementById('freqEnsaioAtualInfo');
+      const qtdPresEl = document.getElementById('freqQtdPresentes');
+      const qtdFaltamEl = document.getElementById('freqQtdFaltam');
+      const listaEl = document.getElementById('listaPresentesEnsaio');
+      const termo = String((document.getElementById('buscaFreqPresentes') && document.getElementById('buscaFreqPresentes').value) || '').trim().toLowerCase();
+
+      if (!idEnsaio) {
+        if (infoEl) infoEl.textContent = 'Nenhum ensaio selecionado.';
+        if (qtdPresEl) qtdPresEl.textContent = '0';
+        if (qtdFaltamEl) qtdFaltamEl.textContent = String(STATE.componentes.length);
+        if (listaEl) listaEl.innerHTML = '<p style="font-size:0.85rem; color:#57534E;">Selecione um ensaio para ver quem está presente.</p>';
+        return;
+      }
+
+      const ensaioObj = STATE.ensaios.find(e => String(e.ID_Ensaio) === String(idEnsaio));
+      if (infoEl) {
+        infoEl.textContent = ensaioObj
+          ? `${ensaioObj.Data} — ${ensaioObj.Titulo} (${ensaioObj.Local || 'Quadra Cultural Luar'})`
+          : `Ensaio ${idEnsaio}`;
+      }
+
+      const registrosEnsaio = STATE.frequencia.filter(f => String(f.ID_Ensaio) === String(idEnsaio));
+      const idsPresentes = new Set(
+        registrosEnsaio
+          .filter(f => String(f.StatusPresenca) === 'Presente')
+          .map(f => String(f.ID_Componente))
+      );
+      const idsRegistrados = new Set(registrosEnsaio.map(f => String(f.ID_Componente)));
+
+      const faltamRegistrar = STATE.componentes.filter(c => !idsRegistrados.has(String(c.ID))).length;
+      if (qtdPresEl) qtdPresEl.textContent = String(idsPresentes.size);
+      if (qtdFaltamEl) qtdFaltamEl.textContent = String(faltamRegistrar);
+
+      const presentes = STATE.componentes.filter(c => {
+        if (!idsPresentes.has(String(c.ID))) return false;
+        if (!termo) return true;
+        return (
+          String(c.NomeCompleto || '').toLowerCase().includes(termo) ||
+          String(c.Apelido || '').toLowerCase().includes(termo) ||
+          String(c.Papel || '').toLowerCase().includes(termo) ||
+          String(c.PosicaoMapa || '').toLowerCase().includes(termo)
+        );
+      });
+
+      if (!listaEl) return;
+      if (presentes.length === 0) {
+        listaEl.innerHTML = '<p style="font-size:0.85rem; color:#57534E;">Nenhum componente marcado como presente neste ensaio até o momento.</p>';
+        return;
+      }
+
+      listaEl.innerHTML = presentes.map(c => {
+        const reg = registrosEnsaio.find(f => String(f.ID_Componente) === String(c.ID) && String(f.StatusPresenca) === 'Presente');
+        const metodo = reg && reg.MetodoCheckin ? ` • via ${reg.MetodoCheckin}` : '';
+        return `<div style="display:flex; justify-content:space-between; align-items:center; padding:10px; border-bottom:1px solid #E7E5E4; gap:8px; flex-wrap:wrap;">
+          <div>
+            <strong>${c.NomeCompleto}</strong> ${c.Apelido ? '(' + c.Apelido + ')' : ''}
+            <div style="font-size:0.76rem; color:#57534E;">${c.Papel} • Mapa: <strong>${c.PosicaoMapa || '—'}</strong>${metodo}</div>
+          </div>
+          <span class="badge st-Ativo">Presente</span>
+        </div>`;
+      }).join('');
     }
 
     function abrirModalEnsaio(isEdit) {
@@ -693,6 +809,7 @@
       );
       if (idx !== -1) {
         STATE.frequencia[idx].StatusPresenca = statusPresenca;
+        STATE.frequencia[idx].MetodoCheckin = metodo || STATE.frequencia[idx].MetodoCheckin || 'MANUAL';
       } else {
         STATE.frequencia.push({
           ID_Registro: 'FREQ-LOCAL-' + Date.now(),
@@ -703,6 +820,7 @@
         });
       }
       renderListaChamadaManual();
+      renderAbaFrequencia();
     }
 
     async function processarCheckinQR(qrText) {
