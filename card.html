@@ -32,7 +32,7 @@
 
     .install-banner {
       max-width: 410px;
-      margin: 0 auto 12px;
+      margin: 12px auto 0;
       padding: 0 12px;
     }
 
@@ -170,8 +170,8 @@
 <body>
   <div class="bunting-strip"></div>
 
-  <div id="boxInstalarAppComp" class="install-banner" style="margin-top:12px;">
-    <button type="button" class="btn btn-gold" style="width:100%;" onclick="instalarAppComponente()">📲 Instalar App da Carteirinha no Celular</button>
+  <div id="boxInstalarAppComp" class="install-banner hidden">
+    <button id="btnInstallCard" type="button" class="btn btn-gold" style="width:100%;" onclick="instalarAppComponente()">📲 Instalar App Componente</button>
   </div>
 
   <div class="tab-switch">
@@ -197,12 +197,11 @@
       </div>
     </div>
 
-    <div style="display:flex; gap:8px; margin-top:12px;">
-      <label class="btn btn-purple btn-sm" style="flex:1; cursor:pointer;">
+    <div style="margin-top:12px;">
+      <label class="btn btn-purple btn-sm" style="width:100%; cursor:pointer;">
         🖼️ Trocar Foto da Galeria
         <input type="file" id="inputTrocarFotoGaleria" accept="image/*" style="display:none;" onchange="trocarFotoGaleria(this)">
       </label>
-      <button type="button" class="btn btn-light btn-sm" onclick="abrirModalTrocarCpf()">🔑 Trocar CPF</button>
     </div>
 
     <div style="display:flex; gap:8px; margin-top:8px;">
@@ -279,10 +278,6 @@
       });
     }
 
-    function isAppInstalado() {
-      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    }
-
     function limparDigitos(v) {
       return String(v || '').replace(/\D/g, '');
     }
@@ -298,9 +293,7 @@
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstallCard = e;
-      if (!isAppInstalado()) {
-        document.getElementById('boxInstalarAppComp').classList.remove('hidden');
-      }
+      document.getElementById('boxInstalarAppComp').classList.remove('hidden');
     });
 
     window.addEventListener('appinstalled', () => {
@@ -309,27 +302,12 @@
     });
 
     function instalarAppComponente() {
-      if (deferredInstallCard) {
-        deferredInstallCard.prompt();
-        deferredInstallCard.userChoice.then(() => {
-          deferredInstallCard = null;
-          document.getElementById('boxInstalarAppComp').classList.add('hidden');
-        });
-        return;
-      }
-
-      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-      if (isIOS) {
-        mostrarAvisoCard(
-          'No iPhone/iPad (Safari):\n1. Toque no botão Compartilhar (quadrado com seta para cima).\n2. Role e toque em "Adicionar à Tela de Início".\n3. Toque em "Adicionar".',
-          'Instalar App no iPhone'
-        );
-      } else {
-        mostrarAvisoCard(
-          'Para instalar o App da Carteirinha:\n1. Abra este link no Google Chrome (se abriu dentro do WhatsApp ou Google, toque nos 3 pontinhos ⋮ e escolha "Abrir no Chrome").\n2. No Chrome, toque nos 3 pontinhos (⋮) no canto superior direito.\n3. Toque em "Instalar aplicativo" ou "Adicionar à tela inicial".',
-          'Instalar App no Android'
-        );
-      }
+      if (!deferredInstallCard) return;
+      deferredInstallCard.prompt();
+      deferredInstallCard.userChoice.then(() => {
+        deferredInstallCard = null;
+        document.getElementById('boxInstalarAppComp').classList.add('hidden');
+      });
     }
 
     function aplicarMolduraSegura(uri) {
@@ -355,11 +333,6 @@
       const limpo = limparDigitos(val);
       if (!limpo) return;
       try { localStorage.setItem(STORAGE_KEY_CPF, limpo); } catch (e) {}
-    }
-
-    function abrirModalTrocarCpf() {
-      document.getElementById('inputCpfVinculo').value = '';
-      document.getElementById('modalVincularCpf').classList.add('open');
     }
 
     function mostrarAvisoCard(msg, titulo) {
@@ -529,10 +502,6 @@
 
     document.addEventListener('DOMContentLoaded', function() {
       document.getElementById('filtroMesComp').value = new Date().toISOString().slice(0, 7);
-
-      if (isAppInstalado()) {
-        document.getElementById('boxInstalarAppComp').classList.add('hidden');
-      }
 
       try {
         const molduraCache = localStorage.getItem(STORAGE_KEY_MOLDURA);
