@@ -487,6 +487,12 @@
         pdf.save('Carteirinha_' + DATA_COMP.componente.NomeExibicao + '_Luar2027.pdf');
       });
     }
+
+    if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
   </script>
 </body>
 </html>
