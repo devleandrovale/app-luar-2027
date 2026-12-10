@@ -259,11 +259,15 @@
             </div>
             <div class="field">
               <label>Apelido</label>
-              <input type="text" id="compApelido" placeholder="Opcional">
+              <input type="text" id="compApelido" placeholder="Exibido na carteirinha">
             </div>
             <div class="field">
-              <label>Idade</label>
-              <input type="number" id="compIdade" min="10" max="90">
+              <label>Data de Nascimento</label>
+              <input type="date" id="compDataNascimento" onchange="atualizarIdadeAutomatica()">
+            </div>
+            <div class="field">
+              <label>Idade (Automática)</label>
+              <input type="text" id="compIdade" readonly placeholder="Calculada pela data">
             </div>
             <div class="field">
               <label>Zona onde Reside</label>
@@ -480,6 +484,39 @@
       else if (d.length > 6) d = d.replace(/(\d{3})(\d{3})(\d{1,3})/, '$1.$2.$3');
       else if (d.length > 3) d = d.replace(/(\d{3})(\d{1,3})/, '$1.$2');
       input.value = d;
+    }
+
+    function calcularIdadeDeDataNascimento(dataStr) {
+      if (!dataStr) return '';
+      const iso = String(dataStr).slice(0, 10);
+      const partes = iso.split('-');
+      if (partes.length !== 3) return '';
+      const ano = Number(partes[0]);
+      const mes = Number(partes[1]) - 1;
+      const dia = Number(partes[2]);
+      if (!ano || mes < 0 || !dia) return '';
+      const nasc = new Date(ano, mes, dia);
+      if (Number.isNaN(nasc.getTime())) return '';
+      const hoje = new Date();
+      let idade = hoje.getFullYear() - nasc.getFullYear();
+      const diffMes = hoje.getMonth() - nasc.getMonth();
+      if (diffMes < 0 || (diffMes === 0 && hoje.getDate() < nasc.getDate())) {
+        idade--;
+      }
+      return idade >= 0 ? idade : '';
+    }
+
+    function atualizarIdadeAutomatica() {
+      const dataVal = document.getElementById('compDataNascimento').value;
+      const idadeCalc = calcularIdadeDeDataNascimento(dataVal);
+      document.getElementById('compIdade').value = idadeCalc !== '' ? `${idadeCalc} anos` : '';
+      return idadeCalc;
+    }
+
+    function obterIdadeParaExibicao(comp) {
+      const calc = calcularIdadeDeDataNascimento(comp && comp.DataNascimento);
+      if (calc !== '') return calc;
+      return (comp && comp.Idade) ? comp.Idade : '?';
     }
 
     function formatarMensagemPresenca(nomeComponente) {
@@ -772,11 +809,11 @@
     function popularSelectPosicoes() {
       const sel = document.getElementById('compPosicao');
       sel.innerHTML = '<option value="">Sem posição definida</option>';
-      for (let linha = 1; linha <= 12; linha++) {
-        ['A','B','C','D','E','F'].forEach(col => {
+      ['A','B','C','D','E','F'].forEach(col => {
+        for (let linha = 1; linha <= 12; linha++) {
           sel.innerHTML += `<option value="${col}${linha}">${col}${linha}</option>`;
-        });
-      }
+        }
+      });
     }
 
     function toggleLeitorQR() {
@@ -1012,12 +1049,13 @@
         const linkCard = `${cardBase}?${paramAcesso}`;
         const cpfTexto = cpfLimpo ? formatarCpfDisplay(cpfLimpo) : 'Não cadastrado';
         const foto = c.FotoThumb || './logo-512.png';
+        const idadeExib = obterIdadeParaExibicao(c);
         return `<div class="kpi-box" style="display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
           <div style="display:flex; gap:10px; align-items:center;">
             <img src="${foto}" onerror="this.src='./logo-512.png'" style="width:62px; height:62px; border-radius:12px; object-fit:cover; border:2px solid #2B211B; background:#F5F5F4;">
             <div>
               <div style="font-weight:900; font-size:0.95rem;">${c.NomeCompleto}</div>
-              <div style="font-size:0.78rem; color:#57534E;">${c.Apelido ? '"' + c.Apelido + '" • ' : ''}${c.Papel} • ${c.Idade || '?'} anos</div>
+              <div style="font-size:0.78rem; color:#57534E;">${c.Apelido ? '"' + c.Apelido + '" • ' : ''}${c.Papel} • ${idadeExib} anos</div>
               <div style="font-size:0.75rem;">Mapa: <strong>${c.PosicaoMapa || 'A definir'}</strong> • ${c.Zona} (${c.Bairro || '—'})</div>
               <div style="font-size:0.72rem; color:${cpfLimpo ? '#1B3B96' : '#DC2626'}; font-weight:800;">CPF: ${cpfTexto}</div>
             </div>
@@ -1053,7 +1091,13 @@
         document.getElementById('compNome').value = comp.NomeCompleto;
         document.getElementById('compCpf').value = comp.CPF ? formatarCpfDisplay(comp.CPF) : '';
         document.getElementById('compApelido').value = comp.Apelido || '';
-        document.getElementById('compIdade').value = comp.Idade || '';
+        const dataNascIso = comp.DataNascimento ? String(comp.DataNascimento).slice(0, 10) : '';
+        document.getElementById('compDataNascimento').value = dataNascIso;
+        if (dataNascIso) {
+          atualizarIdadeAutomatica();
+        } else {
+          document.getElementById('compIdade').value = comp.Idade ? `${comp.Idade} anos` : '';
+        }
         document.getElementById('compZona').value = comp.Zona || 'Zona Norte';
         document.getElementById('compBairro').value = comp.Bairro || '';
         document.getElementById('compPosicao').value = comp.PosicaoMapa || '';
@@ -1065,6 +1109,7 @@
         document.getElementById('compNome').value = '';
         document.getElementById('compCpf').value = '';
         document.getElementById('compApelido').value = '';
+        document.getElementById('compDataNascimento').value = '';
         document.getElementById('compIdade').value = '';
         document.getElementById('compBairro').value = '';
         document.getElementById('compPosicao').value = '';
@@ -1126,13 +1171,18 @@
       if (cpfLimpo.length !== 11) {
         return abrirAvisoModal('Informe um CPF válido com 11 dígitos para cadastrar.', 'CPF Obrigatório');
       }
+      const dataNascVal = document.getElementById('compDataNascimento').value;
+      const idadeCalculada = calcularIdadeDeDataNascimento(dataNascVal);
+      const idadeFallback = limparCpfJs(document.getElementById('compIdade').value);
+
       const res = await apiPost('saveComponente', {
         ID: document.getElementById('compId').value,
         Papel: document.getElementById('compPapel').value,
         NomeCompleto: nomeVal,
         CPF: cpfLimpo,
-        Apelido: document.getElementById('compApelido').value,
-        Idade: document.getElementById('compIdade').value,
+        Apelido: document.getElementById('compApelido').value.trim(),
+        DataNascimento: dataNascVal,
+        Idade: idadeCalculada !== '' ? idadeCalculada : idadeFallback,
         Zona: document.getElementById('compZona').value,
         Bairro: document.getElementById('compBairro').value,
         PosicaoMapa: document.getElementById('compPosicao').value,
