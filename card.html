@@ -46,7 +46,7 @@
       position: relative;
       width: 100%;
       aspect-ratio: 9 / 16;
-      min-height: 620px;
+      min-height: 640px;
       background-color: #F7EFE1;
       border: 3px solid #1B3B96;
       border-radius: 20px;
@@ -56,7 +56,7 @@
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      padding: 92px 44px 86px;
+      padding: 86px 40px 80px;
       text-align: center;
     }
 
@@ -75,7 +75,7 @@
       position: relative;
       z-index: 2;
       width: 100%;
-      max-width: 268px;
+      max-width: 276px;
       background: transparent;
       border: none;
       box-shadow: none;
@@ -83,21 +83,21 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
     }
 
     .association-header {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 3px;
+      gap: 4px;
       margin-bottom: 2px;
     }
 
     .association-logo {
       display: block;
-      max-height: 36px;
-      max-width: 150px;
+      max-height: 62px;
+      max-width: 220px;
       width: auto;
       height: auto;
       object-fit: contain;
@@ -114,8 +114,8 @@
     }
 
     .avatar-frame {
-      width: 88px;
-      height: 88px;
+      width: 84px;
+      height: 84px;
       border-radius: 50%;
       border: 3px solid #1B3B96;
       box-shadow: 0 0 0 3px #F5C419;
@@ -125,7 +125,7 @@
     }
 
     .card-nome {
-      font-size: 1.02rem;
+      font-size: 1rem;
       font-weight: 900;
       color: #1A1614;
       line-height: 1.15;
@@ -133,7 +133,7 @@
     }
 
     .card-meta {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 800;
       color: #D9381E;
       letter-spacing: 0.25px;
@@ -145,7 +145,7 @@
       border: 1.5px solid #1B3B96;
       border-radius: 10px;
       padding: 4px 8px;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 800;
       width: 100%;
     }
@@ -159,12 +159,12 @@
       align-items: center;
       justify-content: center;
       margin-top: 2px;
-      min-width: 130px;
-      min-height: 130px;
+      min-width: 124px;
+      min-height: 124px;
     }
 
     .qr-caption {
-      font-size: 0.6rem;
+      font-size: 0.58rem;
       color: #4A1966;
       font-weight: 800;
       white-space: nowrap;
@@ -436,8 +436,8 @@
       if (typeof QRCode !== 'undefined') {
         new QRCode(qrCont, {
           text: res.cardLink,
-          width: 118,
-          height: 118,
+          width: 112,
+          height: 112,
           colorDark: '#1A1614',
           colorLight: '#FFFFFF',
           correctLevel: QRCode.CorrectLevel.H
