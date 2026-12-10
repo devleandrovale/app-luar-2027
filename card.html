@@ -170,7 +170,7 @@
 <body>
   <div class="bunting-strip"></div>
 
-  <div id="boxInstalarAppComp" class="install-banner hidden">
+  <div id="boxInstalarAppComp" class="install-banner">
     <button id="btnInstallCard" type="button" class="btn btn-gold" style="width:100%;" onclick="instalarAppComponente()">📲 Instalar App Componente</button>
   </div>
 
@@ -278,6 +278,16 @@
       });
     }
 
+    function isStandaloneApp() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function atualizarEstadoBotaoInstalacao() {
+      const box = document.getElementById('boxInstalarAppComp');
+      if (!box) return;
+      box.classList.toggle('hidden', isStandaloneApp());
+    }
+
     function limparDigitos(v) {
       return String(v || '').replace(/\D/g, '');
     }
@@ -293,21 +303,30 @@
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstallCard = e;
-      document.getElementById('boxInstalarAppComp').classList.remove('hidden');
+      atualizarEstadoBotaoInstalacao();
     });
 
     window.addEventListener('appinstalled', () => {
       deferredInstallCard = null;
-      document.getElementById('boxInstalarAppComp').classList.add('hidden');
+      atualizarEstadoBotaoInstalacao();
     });
 
     function instalarAppComponente() {
-      if (!deferredInstallCard) return;
-      deferredInstallCard.prompt();
-      deferredInstallCard.userChoice.then(() => {
-        deferredInstallCard = null;
-        document.getElementById('boxInstalarAppComp').classList.add('hidden');
-      });
+      if (deferredInstallCard) {
+        deferredInstallCard.prompt();
+        deferredInstallCard.userChoice.then(() => {
+          deferredInstallCard = null;
+          atualizarEstadoBotaoInstalacao();
+        });
+        return;
+      }
+
+      if (window.matchMedia('(display-mode: browser)').matches) {
+        mostrarAvisoCard(
+          'Toque no menu do navegador (⋮ ou Compartilhar) e escolha "Instalar aplicativo" ou "Adicionar à tela inicial" para instalar o App do Componente.',
+          'Instalar App Componente'
+        );
+      }
     }
 
     function aplicarMolduraSegura(uri) {
@@ -406,6 +425,7 @@
       }
 
       renderFrequenciaComponente();
+      atualizarEstadoBotaoInstalacao();
     }
 
     async function carregarPerfilComponente(cpfInicial, deveTravar) {
@@ -417,6 +437,7 @@
         document.getElementById('cNome').textContent = 'Informe seu CPF';
         document.getElementById('cParInfo').textContent = 'Aguardando identificação por CPF...';
         document.getElementById('modalVincularCpf').classList.add('open');
+        atualizarEstadoBotaoInstalacao();
         return;
       }
 
@@ -435,6 +456,7 @@
           document.getElementById('cNome').textContent = 'CPF não encontrado';
           document.getElementById('cParInfo').textContent = 'Verifique o número digitado com a coordenação.';
           document.getElementById('modalVincularCpf').classList.add('open');
+          atualizarEstadoBotaoInstalacao();
           mostrarAvisoCard((res && res.message) || 'CPF não encontrado. Verifique com a coordenação.', 'CPF não encontrado');
           return;
         }
@@ -452,6 +474,7 @@
         renderDadosComponenteNaTela(res);
       } catch (err) {
         setBotaoCpfLoading(false);
+        atualizarEstadoBotaoInstalacao();
         mostrarAvisoCard('Erro ao conectar com o servidor: ' + err.message, 'Conexão');
       }
     }
@@ -502,6 +525,7 @@
 
     document.addEventListener('DOMContentLoaded', function() {
       document.getElementById('filtroMesComp').value = new Date().toISOString().slice(0, 7);
+      atualizarEstadoBotaoInstalacao();
 
       try {
         const molduraCache = localStorage.getItem(STORAGE_KEY_MOLDURA);
