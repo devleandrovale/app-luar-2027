@@ -214,21 +214,21 @@
     </div>
   </div>
 
-  <div id="modalVincularCodigo" class="modal-backdrop">
+  <div id="modalVincularCpf" class="modal-backdrop">
     <div class="modal-box">
       <div class="modal-head">
-        <h3 class="card-title">Acessar Meu Perfil</h3>
+        <h3 class="card-title">Acessar com Seu CPF</h3>
       </div>
       <div class="modal-body">
         <p style="margin-top:0; font-size:0.86rem; color:#44403C;">
-          Informe o seu <strong>Código / ID</strong> ou <strong>Token</strong> para vincular apenas a sua carteirinha e a sua frequência neste aparelho.
+          Informe o seu <strong>CPF</strong> para vincular este aparelho e acessar apenas a sua carteirinha e a sua frequência.
         </p>
         <div class="field" style="margin-bottom:14px;">
-          <label>Seu Código / ID ou Token</label>
-          <input type="text" id="inputCodigoVinculo" placeholder="Ex.: LUAR-1001 ou seu token">
+          <label>Seu CPF</label>
+          <input type="text" id="inputCpfVinculo" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" oninput="mascararInputCpf(this)">
         </div>
         <div style="display:flex; justify-content:flex-end; gap:8px;">
-          <button type="button" class="btn btn-primary" onclick="confirmarVinculoPorCodigo()">Entrar no Meu Perfil</button>
+          <button type="button" class="btn btn-primary" onclick="confirmarVinculoPorCpf()">Entrar com CPF</button>
         </div>
       </div>
     </div>
@@ -249,9 +249,21 @@
 
   <script src="./config.js"></script>
   <script>
-    const STORAGE_KEY_COMP = 'luar2027_perfil_travado';
+    const STORAGE_KEY_CPF = 'luar2027_cpf_travado';
     let DATA_COMP = null;
     let deferredInstallCard = null;
+
+    function limparDigitos(v) {
+      return String(v || '').replace(/\D/g, '');
+    }
+
+    function mascararInputCpf(input) {
+      let d = limparDigitos(input.value).slice(0, 11);
+      if (d.length > 9) d = d.replace(/(\d{3})(\d{3})(\d{3})(\d{1,2})/, '$1.$2.$3-$4');
+      else if (d.length > 6) d = d.replace(/(\d{3})(\d{3})(\d{1,3})/, '$1.$2.$3');
+      else if (d.length > 3) d = d.replace(/(\d{3})(\d{1,3})/, '$1.$2');
+      input.value = d;
+    }
 
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
@@ -268,20 +280,21 @@
       });
     }
 
-    function obterIdentificadorTravado() {
+    function obterCpfTravado() {
       const qs = new URLSearchParams(window.location.search);
-      const fromUrl = (qs.get('token') || qs.get('id') || '').trim();
+      const fromUrl = limparDigitos(qs.get('cpf') || qs.get('token') || qs.get('id') || '');
       if (fromUrl) return fromUrl;
       try {
-        return (localStorage.getItem(STORAGE_KEY_COMP) || '').trim();
+        return limparDigitos(localStorage.getItem(STORAGE_KEY_CPF) || '');
       } catch (e) {
         return '';
       }
     }
 
-    function travarIdentificadorNoAparelho(val) {
-      if (!val) return;
-      try { localStorage.setItem(STORAGE_KEY_COMP, val); } catch (e) {}
+    function travarCpfNoAparelho(val) {
+      const limpo = limparDigitos(val);
+      if (!limpo) return;
+      try { localStorage.setItem(STORAGE_KEY_CPF, limpo); } catch (e) {}
     }
 
     function mostrarAvisoCard(msg, titulo) {
@@ -294,23 +307,23 @@
       document.getElementById('modalCardAviso').classList.remove('open');
     }
 
-    function confirmarVinculoPorCodigo() {
-      const cod = (document.getElementById('inputCodigoVinculo').value || '').trim();
-      if (!cod) {
-        mostrarAvisoCard('Digite o seu código ou token para acessar seu perfil.', 'Código Necessário');
+    function confirmarVinculoPorCpf() {
+      const cpf = limparDigitos(document.getElementById('inputCpfVinculo').value);
+      if (cpf.length !== 11) {
+        mostrarAvisoCard('Digite um CPF válido com 11 dígitos para acessar seu perfil.', 'CPF Necessário');
         return;
       }
-      document.getElementById('modalVincularCodigo').classList.remove('open');
-      carregarPerfilComponente(cod, true);
+      document.getElementById('modalVincularCpf').classList.remove('open');
+      carregarPerfilComponente(cpf, true);
     }
 
-    async function carregarPerfilComponente(chaveInicial, deveTravar) {
-      const chave = chaveInicial !== undefined ? chaveInicial : obterIdentificadorTravado();
+    async function carregarPerfilComponente(cpfInicial, deveTravar) {
+      const chave = cpfInicial !== undefined ? cpfInicial : obterCpfTravado();
       const cardBaseUrl = window.location.origin + window.location.pathname;
 
       try {
         const res = await apiGet('getComponentePublicProfile', {
-          token: chave,
+          cpf: chave,
           cardBaseUrl: cardBaseUrl
         });
 
@@ -321,14 +334,14 @@
         }
 
         if (!res || !res.ok) {
-          document.getElementById('cNome').textContent = 'Perfil não vinculado';
-          document.getElementById('modalVincularCodigo').classList.add('open');
+          document.getElementById('cNome').textContent = 'CPF não vinculado';
+          document.getElementById('modalVincularCpf').classList.add('open');
           return;
         }
 
         DATA_COMP = res;
-        if (deveTravar || !obterIdentificadorTravado()) {
-          travarIdentificadorNoAparelho(res.tokenResolvido || chave);
+        if (deveTravar || !obterCpfTravado()) {
+          travarCpfNoAparelho(res.cpfResolvido || chave);
         }
 
         const c = res.componente;
@@ -370,9 +383,9 @@
 
     function trocarFotoGaleria(input) {
       if (!input.files || !input.files[0]) return;
-      const chave = obterIdentificadorTravado();
+      const chave = obterCpfTravado();
       if (!chave) {
-        document.getElementById('modalVincularCodigo').classList.add('open');
+        document.getElementById('modalVincularCpf').classList.add('open');
         input.value = '';
         return;
       }
@@ -393,7 +406,7 @@
 
           try {
             const resp = await apiPost('atualizarFotoComponentePortal', {
-              tokenOrId: chave,
+              cpf: chave,
               fotoBase64: fotoComprimida
             });
             if (resp && resp.ok) {
