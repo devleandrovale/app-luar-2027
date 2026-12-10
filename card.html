@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#1B3B96">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Luar 2027">
+  <link rel="apple-touch-icon" href="./logo-512.png">
+  <link rel="manifest" href="./manifest-card.json">
+  <title>Carteirinha Oficial — Luar do São João 2027</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" async></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" async></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" async></script>
+  <style>
+    body {
+      background-color: #F7EFE1 !important;
+      background-image: none !important;
+      padding-bottom: 30px;
+    }
+
+    .tab-switch {
+      display: flex;
+      gap: 8px;
+      max-width: 440px;
+      margin: 14px auto;
+      padding: 0 14px;
+    }
+    .tab-switch button { flex: 1; }
+
+    .install-banner {
+      max-width: 410px;
+      margin: 0 auto 12px;
+      padding: 0 12px;
+    }
+
+    .id-card-wrapper {
+      max-width: 410px;
+      margin: 0 auto;
+      padding: 0 12px;
+    }
+
+    .luar-card {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      min-height: 620px;
+      background-color: #F7EFE1;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 12px 28px rgba(43, 33, 27, 0.18);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 92px 44px 86px;
+      text-align: center;
+    }
+
+    .luar-moldura-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .card-center-zone {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 268px;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .card-motto {
+      font-size: 0.57rem;
+      font-weight: 800;
+      font-style: italic;
+      color: #4A1966;
+      white-space: nowrap;
+      line-height: 1.2;
+      margin-bottom: 2px;
+    }
+
+    .avatar-frame {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      border: 3px solid #1B3B96;
+      box-shadow: 0 0 0 3px #F5C419;
+      object-fit: cover;
+      background: #FFF;
+      display: block;
+    }
+
+    .card-nome {
+      font-size: 1.02rem;
+      font-weight: 900;
+      color: #1A1614;
+      line-height: 1.15;
+      margin-top: 2px;
+    }
+
+    .card-meta {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #D9381E;
+      letter-spacing: 0.25px;
+    }
+
+    .par-pill {
+      background: rgba(255, 253, 249, 0.75);
+      color: #1A1614;
+      border: 1.5px solid #1B3B96;
+      border-radius: 10px;
+      padding: 4px 8px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      width: 100%;
+    }
+
+    .qr-box {
+      background: #FFFFFF;
+      border: 2px solid #2B211B;
+      border-radius: 10px;
+      padding: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    .qr-caption {
+      font-size: 0.6rem;
+      color: #4A1966;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="bunting-strip"></div>
+
+  <div class="tab-switch">
+    <button id="btnViewCard" type="button" class="btn btn-primary" onclick="trocarVisao('card')">🪪 Carteirinha Virtual</button>
+    <button id="btnViewFreq" type="button" class="btn btn-light" onclick="trocarVisao('freq')">📅 Frequência Mensal</button>
+  </div>
+
+  <div id="boxInstalarAppComp" class="install-banner hidden">
+    <button type="button" class="btn btn-gold" style="width:100%;" onclick="instalarAppComponente()">📲 Instalar App Luar 2027 na Tela Inicial</button>
+  </div>
+
+  <div id="viewCard" class="id-card-wrapper">
+    <div id="carteirinhaCapture" class="luar-card">
+      <img id="cardMolduraImg" class="luar-moldura-img" src="" alt="Moldura Luar do São João">
+
+      <div class="card-center-zone">
+        <div class="card-motto">Cultura viva no coração de quem ama o São João</div>
+        <img id="cFoto" class="avatar-frame" src="./logo-512.png" alt="Foto do Componente">
+        <div class="card-nome" id="cNome">Carregando...</div>
+        <div class="card-meta" id="cPapelPosicao">—</div>
+        <span id="cStatusBadge" class="badge st-Ativo">Ativo</span>
+        <div class="par-pill" id="cParInfo">Verificando par no mapa...</div>
+        <div class="qr-box">
+          <div id="qrcodeContainer"></div>
+        </div>
+        <div class="qr-caption">LUAR 2027 • QR Code de Acesso aos Ensaios</div>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <label class="btn btn-purple btn-sm" style="flex:1; cursor:pointer;">
+        🖼️ Trocar Foto da Galeria
+        <input type="file" id="inputTrocarFotoGaleria" accept="image/*" style="display:none;" onchange="trocarFotoGaleria(this)">
+      </label>
+    </div>
+
+    <div style="display:flex; gap:8px; margin-top:8px;">
+      <button type="button" class="btn btn-blue" style="flex:1;" onclick="baixarCarteirinhaPNG()">📥 Baixar Carteirinha (PNG HD)</button>
+      <button type="button" class="btn btn-gold" style="flex:1;" onclick="baixarCarteirinhaPDF()">📄 Salvar PDF</button>
+    </div>
+  </div>
+
+  <div id="viewFreq" class="id-card-wrapper hidden">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">📊 Minha Frequência Mensal</h3>
+      </div>
+      <div class="field" style="margin-bottom:12px;">
+        <label>Filtrar por Mês</label>
+        <input type="month" id="filtroMesComp" onchange="renderFrequenciaComponente()">
+      </div>
+
+      <div class="kpi-grid" style="grid-template-columns:repeat(2,1fr);">
+        <div class="kpi-box"><div class="kpi-val" style="color:#15803D;" id="mPres">0</div><div class="kpi-lbl">Presenças</div></div>
+        <div class="kpi-box"><div class="kpi-val" style="color:#1B3B96;" id="mPerc">0%</div><div class="kpi-lbl">Frequência</div></div>
+        <div class="kpi-box"><div class="kpi-val" style="color:#D97706;" id="mJust">0</div><div class="kpi-lbl">Faltas Justif.</div></div>
+        <div class="kpi-box"><div class="kpi-val" style="color:#DC2626;" id="mInjust">0</div><div class="kpi-lbl">Sem Justificativa</div></div>
+      </div>
+
+      <div id="listaHistoricoEnsaios"></div>
+    </div>
+  </div>
+
+  <div id="modalVincularCodigo" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 class="card-title">Acessar Meu Perfil</h3>
+      </div>
+      <div class="modal-body">
+        <p style="margin-top:0; font-size:0.86rem; color:#44403C;">
+          Informe o seu <strong>Código / ID</strong> ou <strong>Token</strong> para vincular apenas a sua carteirinha e a sua frequência neste aparelho.
+        </p>
+        <div class="field" style="margin-bottom:14px;">
+          <label>Seu Código / ID ou Token</label>
+          <input type="text" id="inputCodigoVinculo" placeholder="Ex.: LUAR-1001 ou seu token">
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn btn-primary" onclick="confirmarVinculoPorCodigo()">Entrar no Meu Perfil</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalCardAviso" class="modal-backdrop">
+    <div class="modal-box confirm-box">
+      <div class="modal-body" style="padding:24px 20px;">
+        <div class="confirm-icon-wrap">✨</div>
+        <h3 id="cardAvisoTitulo" class="confirm-title">Aviso</h3>
+        <p id="cardAvisoMsg" class="confirm-msg"></p>
+        <div class="confirm-actions">
+          <button type="button" class="btn btn-blue" onclick="fecharModalCardAviso()">Entendi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./config.js"></script>
+  <script>
+    const STORAGE_KEY_COMP = 'luar2027_perfil_travado';
+    let DATA_COMP = null;
+    let deferredInstallCard = null;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallCard = e;
+      document.getElementById('boxInstalarAppComp').classList.remove('hidden');
+    });
+
+    function instalarAppComponente() {
+      if (!deferredInstallCard) return;
+      deferredInstallCard.prompt();
+      deferredInstallCard.userChoice.then(() => {
+        deferredInstallCard = null;
+        document.getElementById('boxInstalarAppComp').classList.add('hidden');
+      });
+    }
+
+    function obterIdentificadorTravado() {
+      const qs = new URLSearchParams(window.location.search);
+      const fromUrl = (qs.get('token') || qs.get('id') || '').trim();
+      if (fromUrl) return fromUrl;
+      try {
+        return (localStorage.getItem(STORAGE_KEY_COMP) || '').trim();
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function travarIdentificadorNoAparelho(val) {
+      if (!val) return;
+      try { localStorage.setItem(STORAGE_KEY_COMP, val); } catch (e) {}
+    }
+
+    function mostrarAvisoCard(msg, titulo) {
+      document.getElementById('cardAvisoTitulo').textContent = titulo || 'Aviso';
+      document.getElementById('cardAvisoMsg').textContent = msg;
+      document.getElementById('modalCardAviso').classList.add('open');
+    }
+
+    function fecharModalCardAviso() {
+      document.getElementById('modalCardAviso').classList.remove('open');
+    }
+
+    function confirmarVinculoPorCodigo() {
+      const cod = (document.getElementById('inputCodigoVinculo').value || '').trim();
+      if (!cod) {
+        mostrarAvisoCard('Digite o seu código ou token para acessar seu perfil.', 'Código Necessário');
+        return;
+      }
+      document.getElementById('modalVincularCodigo').classList.remove('open');
+      carregarPerfilComponente(cod, true);
+    }
+
+    async function carregarPerfilComponente(chaveInicial, deveTravar) {
+      const chave = chaveInicial !== undefined ? chaveInicial : obterIdentificadorTravado();
+      const cardBaseUrl = window.location.origin + window.location.pathname;
+
+      try {
+        const res = await apiGet('getComponentePublicProfile', {
+          token: chave,
+          cardBaseUrl: cardBaseUrl
+        });
+
+        if (res && res.assets && res.assets.molduraUri) {
+          const moldPre = document.getElementById('cardMolduraImg');
+          if (!res.assets.molduraUri.startsWith('data:')) moldPre.crossOrigin = 'anonymous';
+          moldPre.src = res.assets.molduraUri;
+        }
+
+        if (!res || !res.ok) {
+          document.getElementById('cNome').textContent = 'Perfil não vinculado';
+          document.getElementById('modalVincularCodigo').classList.add('open');
+          return;
+        }
+
+        DATA_COMP = res;
+        if (deveTravar || !obterIdentificadorTravado()) {
+          travarIdentificadorNoAparelho(res.tokenResolvido || chave);
+        }
+
+        const c = res.componente;
+        document.getElementById('cNome').textContent = c.NomeCompleto;
+        document.getElementById('cPapelPosicao').textContent = c.Papel.toUpperCase() + ' • MAPA: ' + c.PosicaoMapa;
+
+        const st = document.getElementById('cStatusBadge');
+        st.textContent = c.Status;
+        st.className = 'badge st-' + c.Status;
+
+        if (c.FotoDataUri) {
+          const fotoEl = document.getElementById('cFoto');
+          if (!c.FotoDataUri.startsWith('data:')) fotoEl.crossOrigin = 'anonymous';
+          fotoEl.src = c.FotoDataUri;
+        }
+
+        document.getElementById('cParInfo').textContent = res.parInfo.formado
+          ? '💃🕺 Par (' + c.PosicaoMapa + '): ' + res.parInfo.texto
+          : 'ℹ️ ' + res.parInfo.texto;
+
+        const qrCont = document.getElementById('qrcodeContainer');
+        qrCont.innerHTML = '';
+        if (typeof QRCode !== 'undefined') {
+          new QRCode(qrCont, {
+            text: res.cardLink,
+            width: 118,
+            height: 118,
+            colorDark: '#1A1614',
+            colorLight: '#FFFFFF',
+            correctLevel: QRCode.CorrectLevel.H
+          });
+        }
+
+        renderFrequenciaComponente();
+      } catch (err) {
+        mostrarAvisoCard('Erro ao conectar com o servidor: ' + err.message, 'Conexão');
+      }
+    }
+
+    function trocarFotoGaleria(input) {
+      if (!input.files || !input.files[0]) return;
+      const chave = obterIdentificadorTravado();
+      if (!chave) {
+        document.getElementById('modalVincularCodigo').classList.add('open');
+        input.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = async function() {
+          const canvas = document.createElement('canvas');
+          const max = 480;
+          const scale = Math.min(max / img.width, max / img.height, 1);
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const fotoComprimida = canvas.toDataURL('image/jpeg', 0.82);
+
+          document.getElementById('cFoto').src = fotoComprimida;
+
+          try {
+            const resp = await apiPost('atualizarFotoComponentePortal', {
+              tokenOrId: chave,
+              fotoBase64: fotoComprimida
+            });
+            if (resp && resp.ok) {
+              if (resp.fotoDataUri) document.getElementById('cFoto').src = resp.fotoDataUri;
+              mostrarAvisoCard('Foto da carteirinha atualizada com sucesso!', 'Foto Atualizada');
+            } else {
+              mostrarAvisoCard(resp.error || 'Erro ao salvar foto.', 'Erro');
+            }
+          } catch (err) {
+            mostrarAvisoCard('Não foi possível salvar a foto: ' + err.message, 'Erro');
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(input.files[0]);
+      input.value = '';
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      document.getElementById('filtroMesComp').value = new Date().toISOString().slice(0, 7);
+      carregarPerfilComponente();
+    });
+
+    function trocarVisao(v) {
+      document.getElementById('viewCard').classList.toggle('hidden', v !== 'card');
+      document.getElementById('viewFreq').classList.toggle('hidden', v !== 'freq');
+      document.getElementById('btnViewCard').className = v === 'card' ? 'btn btn-primary' : 'btn btn-light';
+      document.getElementById('btnViewFreq').className = v === 'freq' ? 'btn btn-primary' : 'btn btn-light';
+    }
+
+    function renderFrequenciaComponente() {
+      if (!DATA_COMP) return;
+      const mes = document.getElementById('filtroMesComp').value;
+      const regs = DATA_COMP.frequencia.filter(f => !mes || String(f.DataEnsaio).startsWith(mes));
+
+      let p = 0, fj = 0, fi = 0;
+      regs.forEach(r => {
+        if (r.StatusPresenca === 'Presente') p++;
+        else if (r.StatusPresenca === 'Falta Justificada') fj++;
+        else if (r.StatusPresenca === 'Falta Injustificada') fi++;
+      });
+      const total = p + fj + fi;
+      document.getElementById('mPres').textContent = p;
+      document.getElementById('mJust').textContent = fj;
+      document.getElementById('mInjust').textContent = fi;
+      document.getElementById('mPerc').textContent = total > 0 ? Math.round((p / total) * 100) + '%' : '—';
+
+      document.getElementById('listaHistoricoEnsaios').innerHTML = regs.map(r => {
+        const bCls = r.StatusPresenca === 'Presente' ? 'st-Ativo' : (r.StatusPresenca === 'Falta Justificada' ? 'st-Alerta' : 'st-Bloqueado');
+        return `<div style="padding:10px 0; border-bottom:1px solid #E5E7EB; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <strong style="font-size:0.86rem;">${r.TituloEnsaio}</strong>
+            <div style="font-size:0.75rem; color:#57534E;">${r.DataEnsaio}${r.TipoJustificativa ? ' • ' + r.TipoJustificativa : ''}</div>
+          </div>
+          <span class="badge ${bCls}">${r.StatusPresenca}</span>
+        </div>`;
+      }).join('') || '<p style="font-size:0.85rem; color:#57534E;">Nenhum ensaio registrado neste mês.</p>';
+    }
+
+    function baixarCarteirinhaPNG() {
+      if (!DATA_COMP || typeof html2canvas === 'undefined') return;
+      const el = document.getElementById('carteirinhaCapture');
+      html2canvas(el, { scale: 3, useCORS: true, allowTaint: true, backgroundColor: '#F7EFE1' }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = 'Carteirinha_' + DATA_COMP.componente.NomeExibicao + '_Luar2027.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      });
+    }
+
+    function baixarCarteirinhaPDF() {
+      if (!DATA_COMP || typeof html2canvas === 'undefined' || !window.jspdf) return;
+      const el = document.getElementById('carteirinhaCapture');
+      html2canvas(el, { scale: 3, useCORS: true, allowTaint: true, backgroundColor: '#F7EFE1' }).then(canvas => {
+        const jsPDF = window.jspdf.jsPDF;
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a6' });
+        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 5, 5, 95, 138);
+        pdf.save('Carteirinha_' + DATA_COMP.componente.NomeExibicao + '_Luar2027.pdf');
+      });
+    }
+  </script>
+</body>
+</html>

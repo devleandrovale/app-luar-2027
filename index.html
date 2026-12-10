@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#1B3B96">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Luar Coord.">
+  <link rel="apple-touch-icon" href="./logo-512.png">
+  <link rel="manifest" href="./manifest-coord.json">
+  <title>Luar do São João 2027 — Coordenação Administrativa</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <img id="headerLogoLuar" src="./logo-512.png" alt="Luar do São João" style="height:50px; width:auto; object-fit:contain;">
+        <div>
+          <div class="brand-title">
+            <span>LUAR DO SÃO JOÃO</span>
+            <span class="brand-badge">2027</span>
+          </div>
+          <div class="brand-sub" id="statusTopo">Carregando dados da planilha...</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button id="btnInstallCoord" type="button" class="btn btn-gold btn-sm hidden" onclick="instalarPWA()">📲 Instalar App Coord.</button>
+        <button type="button" class="btn btn-purple btn-sm" onclick="copiarLinkAppComponenteGeral()">📱 Link App Componente</button>
+        <button type="button" class="btn btn-light btn-sm" onclick="carregarDados()">🔄 Sincronizar</button>
+      </div>
+    </div>
+  </header>
+  <div class="bunting-strip"></div>
+
+  <main class="container">
+    <section id="tab-checkin" class="tab-section">
+      <div class="kpi-grid">
+        <div class="kpi-box"><div class="kpi-val" style="color:var(--luar-azul);" id="kpiTotal">0</div><div class="kpi-lbl">Componentes</div></div>
+        <div class="kpi-box"><div class="kpi-val" style="color:#15803D;" id="kpiCasais">0</div><div class="kpi-lbl">Casais no Mapa</div></div>
+        <div class="kpi-box"><div class="kpi-val" style="color:#D97706;" id="kpiAlertas">0</div><div class="kpi-lbl">Alerta (3+ Faltas)</div></div>
+        <div class="kpi-box"><div class="kpi-val" style="color:var(--luar-terracota);" id="kpiBloqueados">0</div><div class="kpi-lbl">Bloqueados/Susp.</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">📋 Ensaio Ativo & Check-in Rápido</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-gold btn-sm" onclick="abrirModalEnsaio(true)">✏️ Editar Ensaio</button>
+            <button type="button" class="btn btn-purple btn-sm" onclick="abrirModalEnsaio(false)">+ Novo Ensaio</button>
+          </div>
+        </div>
+
+        <div class="form-grid" style="margin-bottom:14px;">
+          <div class="field">
+            <label>Selecione o Ensaio para Chamada</label>
+            <select id="selectEnsaioAtivo" onchange="renderListaChamadaManual()"></select>
+          </div>
+          <div class="field" style="display:flex; align-items:flex-end; gap:8px;">
+            <button type="button" class="btn btn-primary" style="width:100%;" onclick="toggleLeitorQR()">📷 Ler QR Code na Entrada</button>
+          </div>
+        </div>
+
+        <div id="qrReaderBox" class="hidden" style="background:#111; border-radius:14px; padding:12px; margin-bottom:14px; color:#FFF;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong>Aponte a câmera para a Carteirinha Virtual</strong>
+            <button type="button" class="btn btn-light btn-sm" onclick="pararLeitorQR()">Fechar Câmera</button>
+          </div>
+          <div id="qr-reader" style="width:100%; max-width:420px; margin:0 auto;"></div>
+          <div id="qrFeedback" style="margin-top:10px; font-weight:bold; text-align:center;"></div>
+        </div>
+
+        <div class="field" style="margin-bottom:10px;">
+          <label>Chamada Manual (Buscar por Nome, Apelido ou Posição)</label>
+          <input type="text" id="buscaChamada" placeholder="Digite nome, apelido ou A1..." oninput="renderListaChamadaManual()">
+        </div>
+        <div id="listaChamadaManual"></div>
+      </div>
+    </section>
+
+    <section id="tab-componentes" class="tab-section hidden">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">💃🕺 Elenco & Equipe (Cavalheiros, Damas, Produção e Teatro)</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-gold" onclick="copiarLinkAppComponenteGeral()">📱 Link Geral App Componente</button>
+            <button type="button" class="btn btn-primary" onclick="abrirModalComponente()">+ Cadastrar Componente</button>
+          </div>
+        </div>
+
+        <div class="form-grid" style="margin-bottom:12px;">
+          <div class="field"><input type="text" id="filtroCompTexto" placeholder="Buscar por nome, apelido, bairro..." oninput="renderComponentes()"></div>
+          <div class="field">
+            <select id="filtroCompPapel" onchange="renderComponentes()">
+              <option value="TODOS">Todos os Papéis</option>
+              <option value="Cavalheiro">Cavalheiro</option>
+              <option value="Dama">Dama</option>
+              <option value="Produção">Produção</option>
+              <option value="Teatro">Teatro</option>
+            </select>
+          </div>
+          <div class="field">
+            <select id="filtroCompStatus" onchange="renderComponentes()">
+              <option value="TODOS">Todos os Status</option>
+              <option value="Ativo">Ativo</option>
+              <option value="Alerta">Alerta (3 Faltas)</option>
+              <option value="Advertido">Advertido</option>
+              <option value="Suspenso">Suspenso</option>
+              <option value="Bloqueado">Bloqueado</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="gridComponentes" class="form-grid"></div>
+      </div>
+    </section>
+
+    <section id="tab-mapa" class="tab-section hidden">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">🗺️ MAPA DE FORMAÇÃO (Colunas A–F × Linhas 1–12)</h2>
+            <small style="color:#57534E;">Toque em qualquer célula para alocar, trocar ou formar casal automaticamente.</small>
+          </div>
+          <button type="button" class="btn btn-blue" onclick="exportarMapaPDF()">📄 Exportar MAPA em PDF</button>
+        </div>
+        <div class="mapa-scroll"><table class="mapa-table" id="tabelaMapa"></table></div>
+      </div>
+    </section>
+
+    <section id="tab-disciplina" class="tab-section hidden">
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">⚠️ Monitoramento das 3 Faltas Sem Justificativa & Bloqueios</h2></div>
+        <div id="listaDisciplina"></div>
+      </div>
+    </section>
+
+    <section id="tab-relatorios" class="tab-section hidden">
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">📊 Relatórios de Frequência em PDF</h2></div>
+        <div class="form-grid">
+          <div class="field"><label>Filtrar por Mês</label><input type="month" id="relMes"></div>
+          <div class="field"><label>Ensaio Específico</label><select id="relEnsaio"><option value="TODOS">Todos os Ensaios</option></select></div>
+          <div class="field">
+            <label>Papel</label>
+            <select id="relPapel">
+              <option value="TODOS">Todos</option>
+              <option value="Cavalheiro">Cavalheiro</option>
+              <option value="Dama">Dama</option>
+              <option value="Produção">Produção</option>
+              <option value="Teatro">Teatro</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Status</label>
+            <select id="relStatus">
+              <option value="TODOS">Todos</option>
+              <option value="Ativo">Ativo</option>
+              <option value="Alerta">Alerta (3+ Faltas)</option>
+              <option value="Bloqueado">Bloqueado</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Zona</label>
+            <select id="relZona">
+              <option value="TODAS">Todas as Zonas</option>
+              <option value="Zona Norte">Zona Norte</option>
+              <option value="Zona Sul">Zona Sul</option>
+              <option value="Zona Leste">Zona Leste</option>
+              <option value="Zona Sudeste">Zona Sudeste</option>
+              <option value="Centro">Centro</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:14px;"><button type="button" class="btn btn-primary" onclick="gerarRelatorioPDF()">📥 Gerar e Baixar Relatório PDF</button></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="nav-bar">
+    <button type="button" class="nav-item active" onclick="mudarAba('checkin', this)"><span>📷</span><span>Check-in</span></button>
+    <button type="button" class="nav-item" onclick="mudarAba('componentes', this)"><span>👥</span><span>Elenco</span></button>
+    <button type="button" class="nav-item" onclick="mudarAba('mapa', this)"><span>🗺️</span><span>MAPA</span></button>
+    <button type="button" class="nav-item" onclick="mudarAba('disciplina', this)"><span>⚠️</span><span>3 Faltas</span></button>
+    <button type="button" class="nav-item" onclick="mudarAba('relatorios', this)"><span>📄</span><span>Relatórios</span></button>
+  </nav>
+
+  <!-- Modais idênticos ao sistema original -->
+  <div id="modalComponente" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 class="card-title" id="tituloModalComp">Cadastrar Componente</h3>
+        <button type="button" class="modal-close-btn" onclick="fecharModal('modalComponente')">✕</button>
+      </div>
+      <div class="modal-body">
+        <form onsubmit="salvarFormComponente(event)">
+          <input type="hidden" id="compId">
+          <div class="form-grid">
+            <div class="field">
+              <label>Papel na Quadrilha *</label>
+              <select id="compPapel" required>
+                <option value="Cavalheiro">Cavalheiro</option>
+                <option value="Dama">Dama</option>
+                <option value="Produção">Produção</option>
+                <option value="Teatro">Teatro</option>
+              </select>
+            </div>
+            <div class="field"><label>Nome Completo *</label><input type="text" id="compNome" required></div>
+            <div class="field"><label>Apelido</label><input type="text" id="compApelido" placeholder="Opcional"></div>
+            <div class="field"><label>Idade</label><input type="number" id="compIdade" min="10" max="90"></div>
+            <div class="field">
+              <label>Zona onde Reside</label>
+              <select id="compZona">
+                <option value="Zona Norte">Zona Norte</option>
+                <option value="Zona Sul">Zona Sul</option>
+                <option value="Zona Leste">Zona Leste</option>
+                <option value="Zona Sudeste">Zona Sudeste</option>
+                <option value="Centro">Centro</option>
+                <option value="Outra">Outra / Metropolitana</option>
+              </select>
+            </div>
+            <div class="field"><label>Bairro</label><input type="text" id="compBairro"></div>
+            <div class="field"><label>Posição no MAPA</label><select id="compPosicao"><option value="">Sem posição definida</option></select></div>
+          </div>
+          <div class="field" style="margin-top:12px;">
+            <label>Foto de Perfil</label>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+              <label class="btn btn-blue btn-sm" style="cursor:pointer;">🖼️ Galeria<input type="file" accept="image/*" style="display:none;" onchange="processarFotoUpload(this)"></label>
+              <label class="btn btn-gold btn-sm" style="cursor:pointer;">📸 Câmera<input type="file" accept="image/*" capture="user" style="display:none;" onchange="processarFotoUpload(this)"></label>
+            </div>
+            <img id="previewFotoComp" src="" style="width:96px; height:96px; object-fit:cover; border-radius:12px; border:2px solid #2B211B; display:none;">
+          </div>
+          <div style="margin-top:18px; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <button type="button" id="btnExcluirNoModal" class="btn btn-danger hidden" onclick="excluirCadastroDoModal()">🗑️ Excluir</button>
+            <div style="display:flex; gap:8px; margin-left:auto;">
+              <button type="button" class="btn btn-light" onclick="fecharModal('modalComponente')">Cancelar</button>
+              <button type="submit" class="btn btn-primary">💾 Salvar</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalFalta" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 class="card-title" id="tituloModalFalta">Registrar Ausência</h3>
+        <button type="button" class="modal-close-btn" onclick="fecharModal('modalFalta')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="faltaCompId">
+        <div class="field" style="margin-bottom:10px;">
+          <label>Tipo de Falta</label>
+          <select id="faltaTipoRegistro" onchange="toggleCamposJustificativa()">
+            <option value="Falta Injustificada">Sem Justificativa (Conta para limite de 3 faltas)</option>
+            <option value="Falta Justificada">Falta Justificada</option>
+          </select>
+        </div>
+        <div id="boxJustificativa" class="hidden">
+          <div class="field" style="margin-bottom:10px;">
+            <label>Motivo</label>
+            <select id="faltaMotivo">
+              <option value="Atestado médico">Atestado médico</option>
+              <option value="Trabalho">Trabalho</option>
+              <option value="Outros">Outros</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:10px;"><label>Descrição</label><textarea id="faltaDescricao" rows="2"></textarea></div>
+          <div class="field" style="margin-bottom:10px;"><label>Comprovante</label><input type="file" id="faltaArquivo" accept="image/*,application/pdf"></div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+          <button type="button" class="btn btn-light" onclick="fecharModal('modalFalta')">Cancelar</button>
+          <button type="button" class="btn btn-primary" onclick="confirmarRegistroFalta()">Confirmar Falta</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalMapaCell" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 class="card-title" id="tituloModalMapa">Posição A1</h3>
+        <button type="button" class="modal-close-btn" onclick="fecharModal('modalMapaCell')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="mapaPosicaoAtual">
+        <div class="field" style="margin-bottom:12px;"><label>♂ Cavalheiro</label><select id="mapaSelectCavalheiro"></select></div>
+        <div class="field" style="margin-bottom:14px;"><label>♀ Dama</label><select id="mapaSelectDama"></select></div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn btn-light" onclick="fecharModal('modalMapaCell')">Cancelar</button>
+          <button type="button" class="btn btn-primary" onclick="salvarPosicaoMapaModal()">Salvar Posição</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalEnsaio" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 class="card-title" id="tituloModalEnsaio">Cadastrar Novo Ensaio</h3>
+        <button type="button" class="modal-close-btn" onclick="fecharModal('modalEnsaio')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="ensaioIdEdit">
+        <div class="form-grid">
+          <div class="field"><label>Data *</label><input type="date" id="ensaioData" required></div>
+          <div class="field"><label>Título *</label><input type="text" id="ensaioTitulo" required></div>
+          <div class="field"><label>Local</label><input type="text" id="ensaioLocal" value="Quadra Cultural Luar"></div>
+          <div class="field">
+            <label>Tipo</label>
+            <select id="ensaioTipo">
+              <option value="Geral">Geral</option>
+              <option value="Coreografia">Coreografia</option>
+              <option value="Teatro">Teatro</option>
+              <option value="Produção">Produção</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Status</label>
+            <select id="ensaioStatus">
+              <option value="Aberto">Aberto</option>
+              <option value="Encerrado">Encerrado</option>
+            </select>
+          </div>
+          <div class="field"><label>Observações</label><input type="text" id="ensaioObs"></div>
+        </div>
+        <div style="margin-top:18px; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="btnExcluirEnsaioModal" class="btn btn-danger hidden" onclick="excluirEnsaioDoModal()">🗑️ Excluir Ensaio</button>
+          <div style="display:flex; gap:8px; margin-left:auto;">
+            <button type="button" class="btn btn-light" onclick="fecharModal('modalEnsaio')">Cancelar</button>
+            <button type="button" class="btn btn-primary" onclick="salvarEnsaioForm()">💾 Salvar Ensaio</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalDisciplina" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 class="card-title" id="tituloModalDisc">Ação Disciplinar</h3>
+        <button type="button" class="modal-close-btn" onclick="fecharModal('modalDisciplina')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="discCompId">
+        <input type="hidden" id="discModo">
+        <div id="boxAplicarDisc">
+          <div class="field" style="margin-bottom:10px;">
+            <label>Tipo de Medida</label>
+            <select id="discTipoAcao" onchange="document.getElementById('boxTaxaDisc').classList.toggle('hidden', this.value !== 'Bloqueio')">
+              <option value="Advertência">Advertência</option>
+              <option value="Suspensão">Suspensão</option>
+              <option value="Bloqueio">Bloqueio (com Taxa Administrativa)</option>
+            </select>
+          </div>
+          <div id="boxTaxaDisc" class="field hidden" style="margin-bottom:10px;"><label>Valor da Taxa (R$)</label><input type="number" id="discValorTaxa" step="0.01" value="25.00"></div>
+          <div class="field"><label>Motivo</label><input type="text" id="discMotivo" value="Atingiu 3 faltas sem justificativa"></div>
+        </div>
+        <div id="boxDesbloquearDisc" class="hidden">
+          <div class="field" style="margin-bottom:10px;"><label>Justificativa *</label><textarea id="desbJustificativa" rows="2"></textarea></div>
+          <div class="field" style="margin-bottom:10px;"><label>Comprovante</label><input type="file" id="desbArquivo" accept="image/*,application/pdf"></div>
+          <label style="display:flex; align-items:center; gap:8px; font-weight:700; font-size:0.85rem;">
+            <input type="checkbox" id="desbManualCheck"> Confirmar manualmente quitação da taxa
+          </label>
+        </div>
+        <div style="margin-top:16px; display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn btn-light" onclick="fecharModal('modalDisciplina')">Cancelar</button>
+          <button type="button" class="btn btn-primary" onclick="confirmarAcaoDisciplinar()">Confirmar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalConfirm" class="modal-backdrop">
+    <div class="modal-box confirm-box">
+      <div class="modal-body" style="padding:24px 20px;">
+        <div id="confirmIconWrap" class="confirm-icon-wrap danger">⚠️</div>
+        <h3 id="confirmTitle" class="confirm-title">Confirmar ação</h3>
+        <p id="confirmMessage" class="confirm-msg"></p>
+        <div class="confirm-actions">
+          <button type="button" id="btnConfirmCancel" class="btn btn-light">Cancelar</button>
+          <button type="button" id="btnConfirmOk" class="btn btn-danger">Confirmar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+  <script src="./config.js"></script>
+  <script>
+    const STATE = {
+      componentes: [],
+      ensaios: [],
+      frequencia: [],
+      mapa: [],
+      configs: {},
+      fotoTempBase64: '',
+      qrScanner: null,
+      deferredPrompt: null
+    };
+    let CONFIRM_RESOLVER = null;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      STATE.deferredPrompt = e;
+      document.getElementById('btnInstallCoord').classList.remove('hidden');
+    });
+
+    function instalarPWA() {
+      if (!STATE.deferredPrompt) return;
+      STATE.deferredPrompt.prompt();
+      STATE.deferredPrompt.userChoice.then(() => {
+        STATE.deferredPrompt = null;
+        document.getElementById('btnInstallCoord').classList.add('hidden');
+      });
+    }
+
+    function getGitHubBaseUrl() {
+      return window.location.href.replace(/\/[^\/]*$/, '/');
+    }
+
+    function copiarLinkAppComponenteGeral() {
+      const url = getGitHubBaseUrl() + 'card.html';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).catch(() => {});
+      }
+      abrirAvisoModal(
+        'Link geral do App do Componente copiado:\n' + url + '\n\nAo abrir no celular, o componente instala o app com a logo e entra usando apenas o código/token dele.',
+        'App do Componente'
+      );
+    }
+
+    function abrirConfirmModal(opts) {
+      const cfg = opts || {};
+      const modal = document.getElementById('modalConfirm');
+      const iconWrap = document.getElementById('confirmIconWrap');
+      const btnOk = document.getElementById('btnConfirmOk');
+      const btnCancel = document.getElementById('btnConfirmCancel');
+
+      document.getElementById('confirmTitle').textContent = cfg.titulo || 'Confirmar ação';
+      document.getElementById('confirmMessage').textContent = cfg.mensagem || '';
+      const isPerigo = cfg.tipo === 'danger';
+      iconWrap.textContent = cfg.icone || (isPerigo ? '🗑️' : '✨');
+      iconWrap.className = 'confirm-icon-wrap' + (isPerigo ? ' danger' : '');
+      btnOk.textContent = cfg.textoOk || 'Confirmar';
+      btnOk.className = 'btn ' + (cfg.classeOk || (isPerigo ? 'btn-danger' : 'btn-primary'));
+
+      if (cfg.ocultarCancelar) btnCancel.classList.add('hidden');
+      else {
+        btnCancel.classList.remove('hidden');
+        btnCancel.textContent = cfg.textoCancelar || 'Cancelar';
+      }
+
+      return new Promise(resolve => {
+        CONFIRM_RESOLVER = resolve;
+        modal.classList.add('open');
+        btnOk.onclick = () => { modal.classList.remove('open'); resolve(true); };
+        btnCancel.onclick = () => { modal.classList.remove('open'); resolve(false); };
+      });
+    }
+
+    function abrirAvisoModal(mensagem, titulo) {
+      return abrirConfirmModal({
+        titulo: titulo || 'Aviso',
+        mensagem: mensagem,
+        icone: '✅',
+        tipo: 'info',
+        textoOk: 'Entendi',
+        classeOk: 'btn-blue',
+        ocultarCancelar: true
+      });
+    }
+
+    async function carregarDados() {
+      document.getElementById('statusTopo').textContent = 'Sincronizando planilha...';
+      renderMapa();
+      try {
+        const res = await apiGet('getCoordinatorBootstrap');
+        if (!res || !res.ok) throw new Error(res.error || 'Falha ao carregar dados.');
+        STATE.componentes = res.componentes || [];
+        STATE.ensaios = res.ensaios || [];
+        STATE.frequencia = res.frequencia || [];
+        STATE.mapa = res.mapa || [];
+        STATE.configs = res.configs || {};
+
+        document.getElementById('statusTopo').textContent = 'Cultura viva no coração de quem ama o São João • Coordenação';
+        atualizarKPIs();
+        popularEnsaios();
+        renderListaChamadaManual();
+        renderComponentes();
+        renderMapa();
+        renderDisciplina();
+
+        const assets = await apiGet('getAppAssets');
+        if (assets && assets.arteFundoUri) {
+          document.body.style.backgroundImage = `linear-gradient(rgba(247, 239, 225, 0.90), rgba(255, 253, 247, 0.95)), url('${assets.arteFundoUri}')`;
+          document.body.style.backgroundSize = 'cover';
+          document.body.style.backgroundPosition = 'center';
+          document.body.style.backgroundAttachment = 'fixed';
+        }
+      } catch (err) {
+        document.getElementById('statusTopo').textContent = 'Erro: ' + err.message;
+      }
+    }
+
+    function mudarAba(nome, btn) {
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('tab-' + nome).classList.remove('hidden');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      if (nome !== 'checkin') pararLeitorQR();
+    }
+
+    function atualizarKPIs() {
+      document.getElementById('kpiTotal').textContent = STATE.componentes.length;
+      document.getElementById('kpiCasais').textContent = STATE.mapa.filter(m => m.ID_Cavalheiro && m.ID_Dama).length;
+      document.getElementById('kpiAlertas').textContent = STATE.componentes.filter(c => Number(c.FaltasInjustificadas) >= 3).length;
+      document.getElementById('kpiBloqueados').textContent = STATE.componentes.filter(c => c.Status === 'Bloqueado' || c.Status === 'Suspenso').length;
+    }
+
+    function popularEnsaios() {
+      const sel1 = document.getElementById('selectEnsaioAtivo');
+      const sel2 = document.getElementById('relEnsaio');
+      const atual = sel1.value;
+      sel1.innerHTML = '';
+      sel2.innerHTML = '<option value="TODOS">Todos os Ensaios</option>';
+      STATE.ensaios.forEach(e => {
+        const opt = `<option value="${e.ID_Ensaio}">${e.Data} — ${e.Titulo} (${e.Status || 'Aberto'})</option>`;
+        sel1.innerHTML += opt;
+        sel2.innerHTML += opt;
+      });
+      if (atual && STATE.ensaios.some(e => e.ID_Ensaio === atual)) sel1.value = atual;
+    }
+
+    function abrirModalEnsaio(isEdit) {
+      const btnDel = document.getElementById('btnExcluirEnsaioModal');
+      if (isEdit) {
+        const idAtual = document.getElementById('selectEnsaioAtivo').value;
+        const ens = STATE.ensaios.find(e => String(e.ID_Ensaio) === String(idAtual));
+        if (!ens) return abrirAvisoModal('Selecione um ensaio para editar.', 'Atenção');
+        document.getElementById('tituloModalEnsaio').textContent = 'Editar Ensaio';
+        document.getElementById('ensaioIdEdit').value = ens.ID_Ensaio;
+        document.getElementById('ensaioData').value = String(ens.Data || '').slice(0, 10);
+        document.getElementById('ensaioTitulo').value = ens.Titulo || '';
+        document.getElementById('ensaioLocal').value = ens.Local || 'Quadra Cultural Luar';
+        document.getElementById('ensaioTipo').value = ens.Tipo || 'Geral';
+        document.getElementById('ensaioStatus').value = ens.Status || 'Aberto';
+        document.getElementById('ensaioObs').value = ens.Observacoes || '';
+        btnDel.classList.remove('hidden');
+      } else {
+        document.getElementById('tituloModalEnsaio').textContent = 'Cadastrar Novo Ensaio';
+        document.getElementById('ensaioIdEdit').value = '';
+        document.getElementById('ensaioData').value = new Date().toISOString().split('T')[0];
+        document.getElementById('ensaioTitulo').value = '';
+        document.getElementById('ensaioLocal').value = 'Quadra Cultural Luar';
+        document.getElementById('ensaioTipo').value = 'Geral';
+        document.getElementById('ensaioStatus').value = 'Aberto';
+        document.getElementById('ensaioObs').value = '';
+        btnDel.classList.add('hidden');
+      }
+      document.getElementById('modalEnsaio').classList.add('open');
+    }
+
+    async function salvarEnsaioForm() {
+      const dataVal = document.getElementById('ensaioData').value;
+      const tituloVal = document.getElementById('ensaioTitulo').value.trim();
+      if (!dataVal || !tituloVal) return abrirAvisoModal('Preencha Data e Título.', 'Campos Obrigatórios');
+      await apiPost('salvarEnsaio', {
+        ID_Ensaio: document.getElementById('ensaioIdEdit').value,
+        Data: dataVal,
+        Titulo: tituloVal,
+        Local: document.getElementById('ensaioLocal').value,
+        Tipo: document.getElementById('ensaioTipo').value,
+        Status: document.getElementById('ensaioStatus').value,
+        Observacoes: document.getElementById('ensaioObs').value
+      });
+      fecharModal('modalEnsaio');
+      carregarDados();
+    }
+
+    async function excluirEnsaioDoModal() {
+      const idEnsaio = document.getElementById('ensaioIdEdit').value;
+      const titulo = document.getElementById('ensaioTitulo').value;
+      if (!idEnsaio) return;
+      const ok = await abrirConfirmModal({
+        titulo: 'Excluir Ensaio',
+        mensagem: `Tem certeza que deseja EXCLUIR "${titulo}"?`,
+        icone: '🗑️',
+        tipo: 'danger',
+        textoOk: 'Excluir',
+        classeOk: 'btn-danger'
+      });
+      if (!ok) return;
+      await apiPost('deleteEnsaio', { idEnsaio });
+      fecharModal('modalEnsaio');
+      carregarDados();
+    }
+
+    function popularSelectPosicoes() {
+      const sel = document.getElementById('compPosicao');
+      sel.innerHTML = '<option value="">Sem posição definida</option>';
+      for (let linha = 1; linha <= 12; linha++) {
+        ['A','B','C','D','E','F'].forEach(col => {
+          sel.innerHTML += `<option value="${col}${linha}">${col}${linha}</option>`;
+        });
+      }
+    }
+
+    function toggleLeitorQR() {
+      if (typeof Html5Qrcode === 'undefined') return abrirAvisoModal('Leitor QR indisponível no momento.', 'Câmera');
+      const box = document.getElementById('qrReaderBox');
+      if (!box.classList.contains('hidden')) return pararLeitorQR();
+      box.classList.remove('hidden');
+      STATE.qrScanner = new Html5Qrcode('qr-reader');
+      STATE.qrScanner.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 240, height: 240 } },
+        decodedText => {
+          STATE.qrScanner.pause(true);
+          processarCheckinQR(decodedText);
+        }
+      ).catch(err => {
+        document.getElementById('qrFeedback').textContent = 'Erro na câmera: ' + err;
+      });
+    }
+
+    function pararLeitorQR() {
+      const box = document.getElementById('qrReaderBox');
+      if (box) box.classList.add('hidden');
+      if (STATE.qrScanner) {
+        STATE.qrScanner.stop().catch(() => {});
+        STATE.qrScanner = null;
+      }
+    }
+
+    async function processarCheckinQR(qrText) {
+      const idEnsaio = document.getElementById('selectEnsaioAtivo').value;
+      const fb = document.getElementById('qrFeedback');
+      fb.style.color = '#F5C419';
+      fb.textContent = 'Validando carteirinha...';
+      try {
+        const res = await apiPost('registrarFrequencia', {
+          idEnsaio,
+          identificador: qrText,
+          statusPresenca: 'Presente',
+          metodo: 'QR_CODE'
+        });
+        if (res.duplicado) {
+          fb.style.color = '#FBBF24';
+          fb.textContent = '⚠️ ' + res.message;
+        } else if (res.ok) {
+          fb.style.color = '#4ADE80';
+          fb.textContent = '✅ ' + res.message;
+          carregarDados();
+        } else {
+          fb.style.color = '#F87171';
+          fb.textContent = '❌ ' + (res.error || 'Erro no check-in');
+        }
+      } catch (err) {
+        fb.style.color = '#F87171';
+        fb.textContent = '❌ ' + err.message;
+      }
+      setTimeout(() => { if (STATE.qrScanner) STATE.qrScanner.resume(); }, 1800);
+    }
+
+    function renderListaChamadaManual() {
+      const idEnsaio = document.getElementById('selectEnsaioAtivo').value;
+      const termo = (document.getElementById('buscaChamada').value || '').toLowerCase();
+      const mapaPresenca = {};
+      STATE.frequencia.filter(f => f.ID_Ensaio === idEnsaio).forEach(f => { mapaPresenca[f.ID_Componente] = f.StatusPresenca; });
+
+      const lista = STATE.componentes.filter(c =>
+        c.NomeCompleto.toLowerCase().includes(termo) ||
+        String(c.Apelido || '').toLowerCase().includes(termo) ||
+        String(c.PosicaoMapa || '').toLowerCase().includes(termo)
+      );
+
+      document.getElementById('listaChamadaManual').innerHTML = lista.map(c => {
+        const stEnsaio = mapaPresenca[c.ID] || 'Pendente';
+        const badgeCls = stEnsaio === 'Presente' ? 'st-Ativo' : (stEnsaio === 'Pendente' ? '' : 'st-Bloqueado');
+        return `<div style="display:flex; justify-content:space-between; align-items:center; padding:10px; border-bottom:1px solid #E7E5E4; gap:8px; flex-wrap:wrap;">
+          <div>
+            <strong>${c.NomeCompleto}</strong> ${c.Apelido ? '(' + c.Apelido + ')' : ''}
+            <div style="font-size:0.76rem; color:#57534E;">${c.Papel} • Mapa: <strong>${c.PosicaoMapa || '—'}</strong> • Faltas s/ just.: <strong>${c.FaltasInjustificadas}/3</strong></div>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span class="badge ${badgeCls}">${stEnsaio}</span>
+            <button type="button" class="btn btn-blue btn-sm" onclick="marcarPresenteManual('${c.ID}')">✓ Presente</button>
+            <button type="button" class="btn btn-light btn-sm" onclick="abrirModalFalta('${c.ID}', '${c.NomeCompleto.replace(/'/g, '')}')">✕ Falta</button>
+          </div>
+        </div>`;
+      }).join('') || '<p style="font-size:0.85rem; color:#57534E;">Nenhum componente encontrado.</p>';
+    }
+
+    async function marcarPresenteManual(compId) {
+      await apiPost('registrarFrequencia', {
+        idEnsaio: document.getElementById('selectEnsaioAtivo').value,
+        identificador: compId,
+        statusPresenca: 'Presente',
+        metodo: 'MANUAL'
+      });
+      carregarDados();
+    }
+
+    function abrirModalFalta(compId, nome) {
+      document.getElementById('faltaCompId').value = compId;
+      document.getElementById('tituloModalFalta').textContent = 'Registrar Falta — ' + nome;
+      document.getElementById('faltaTipoRegistro').value = 'Falta Injustificada';
+      toggleCamposJustificativa();
+      document.getElementById('modalFalta').classList.add('open');
+    }
+
+    function toggleCamposJustificativa() {
+      document.getElementById('boxJustificativa').classList.toggle('hidden', document.getElementById('faltaTipoRegistro').value !== 'Falta Justificada');
+    }
+
+    async function confirmarRegistroFalta() {
+      const fileInput = document.getElementById('faltaArquivo');
+      let b64 = '', fname = '';
+      if (fileInput.files && fileInput.files[0]) {
+        fname = fileInput.files[0].name;
+        b64 = await lerArquivoBase64(fileInput.files[0]);
+      }
+      await apiPost('registrarFrequencia', {
+        idEnsaio: document.getElementById('selectEnsaioAtivo').value,
+        identificador: document.getElementById('faltaCompId').value,
+        statusPresenca: document.getElementById('faltaTipoRegistro').value,
+        tipoJustificativa: document.getElementById('faltaMotivo').value,
+        descricaoJustificativa: document.getElementById('faltaDescricao').value,
+        comprovanteBase64: b64,
+        comprovanteNome: fname,
+        metodo: 'MANUAL'
+      });
+      fecharModal('modalFalta');
+      carregarDados();
+    }
+
+    function renderComponentes() {
+      const txt = (document.getElementById('filtroCompTexto').value || '').toLowerCase();
+      const papel = document.getElementById('filtroCompPapel').value;
+      const status = document.getElementById('filtroCompStatus').value;
+      const cardBase = getGitHubBaseUrl() + 'card.html';
+
+      const list = STATE.componentes.filter(c => {
+        if (papel !== 'TODOS' && c.Papel !== papel) return false;
+        if (status !== 'TODOS' && c.Status !== status) return false;
+        return c.NomeCompleto.toLowerCase().includes(txt) ||
+               String(c.Apelido || '').toLowerCase().includes(txt) ||
+               String(c.Bairro || '').toLowerCase().includes(txt);
+      });
+
+      document.getElementById('gridComponentes').innerHTML = list.map(c => {
+        const linkCard = `${cardBase}?token=${encodeURIComponent(c.Token)}`;
+        const foto = c.FotoThumb || './logo-512.png';
+        return `<div class="kpi-box" style="display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
+          <div style="display:flex; gap:10px; align-items:center;">
+            <img src="${foto}" onerror="this.src='./logo-512.png'" style="width:62px; height:62px; border-radius:12px; object-fit:cover; border:2px solid #2B211B; background:#F5F5F4;">
+            <div>
+              <div style="font-weight:900; font-size:0.95rem;">${c.NomeCompleto}</div>
+              <div style="font-size:0.78rem; color:#57534E;">${c.Apelido ? '"' + c.Apelido + '" • ' : ''}${c.Papel} • ${c.Idade || '?'} anos</div>
+              <div style="font-size:0.75rem;">Mapa: <strong>${c.PosicaoMapa || 'A definir'}</strong> • ${c.Zona} (${c.Bairro || '—'})</div>
+              <div style="font-size:0.72rem; color:#1B3B96; font-weight:800;">Código: ${c.ID}</div>
+            </div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="badge st-${c.Status}">${c.Status}</span>
+            <span style="font-size:0.76rem; font-weight:700;">Faltas s/ just.: ${c.FaltasInjustificadas}/3</span>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-light btn-sm" onclick="abrirModalComponentePorId('${c.ID}')">✏️ Editar</button>
+            <a class="btn btn-blue btn-sm" href="${linkCard}" target="_blank">🪪 Carteirinha</a>
+            <button type="button" class="btn btn-danger btn-sm" onclick="confirmarExclusaoComponente('${c.ID}', '${c.NomeCompleto.replace(/'/g, '')}')">🗑️ Excluir</button>
+          </div>
+        </div>`;
+      }).join('') || '<p>Nenhum componente cadastrado ainda.</p>';
+    }
+
+    function abrirModalComponentePorId(id) {
+      abrirModalComponente(STATE.componentes.find(item => String(item.ID) === String(id)));
+    }
+
+    function abrirModalComponente(comp) {
+      STATE.fotoTempBase64 = '';
+      const prev = document.getElementById('previewFotoComp');
+      prev.style.display = 'none';
+      prev.src = '';
+      const btnDel = document.getElementById('btnExcluirNoModal');
+
+      if (comp) {
+        document.getElementById('tituloModalComp').textContent = 'Editar Cadastro';
+        document.getElementById('compId').value = comp.ID;
+        document.getElementById('compPapel').value = comp.Papel;
+        document.getElementById('compNome').value = comp.NomeCompleto;
+        document.getElementById('compApelido').value = comp.Apelido || '';
+        document.getElementById('compIdade').value = comp.Idade || '';
+        document.getElementById('compZona').value = comp.Zona || 'Zona Norte';
+        document.getElementById('compBairro').value = comp.Bairro || '';
+        document.getElementById('compPosicao').value = comp.PosicaoMapa || '';
+        btnDel.classList.remove('hidden');
+        if (comp.FotoThumb) { prev.src = comp.FotoThumb; prev.style.display = 'block'; }
+      } else {
+        document.getElementById('tituloModalComp').textContent = 'Novo Componente';
+        document.getElementById('compId').value = '';
+        document.getElementById('compNome').value = '';
+        document.getElementById('compApelido').value = '';
+        document.getElementById('compIdade').value = '';
+        document.getElementById('compBairro').value = '';
+        document.getElementById('compPosicao').value = '';
+        btnDel.classList.add('hidden');
+      }
+      document.getElementById('modalComponente').classList.add('open');
+    }
+
+    async function confirmarExclusaoComponente(id, nome) {
+      const ok = await abrirConfirmModal({
+        titulo: 'Excluir Componente',
+        mensagem: `Excluir permanentemente "${nome}"?`,
+        icone: '🗑️',
+        tipo: 'danger',
+        textoOk: 'Excluir',
+        classeOk: 'btn-danger'
+      });
+      if (!ok) return;
+      await apiPost('deleteComponente', { compId: id });
+      fecharModal('modalComponente');
+      carregarDados();
+    }
+
+    function excluirCadastroDoModal() {
+      const id = document.getElementById('compId').value;
+      const nome = document.getElementById('compNome').value;
+      if (id) confirmarExclusaoComponente(id, nome);
+    }
+
+    function processarFotoUpload(input) {
+      if (!input.files || !input.files[0]) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const max = 480;
+          const scale = Math.min(max / img.width, max / img.height, 1);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          STATE.fotoTempBase64 = canvas.toDataURL('image/jpeg', 0.82);
+          const prev = document.getElementById('previewFotoComp');
+          prev.src = STATE.fotoTempBase64;
+          prev.style.display = 'block';
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(input.files[0]);
+    }
+
+    async function salvarFormComponente(e) {
+      e.preventDefault();
+      await apiPost('saveComponente', {
+        ID: document.getElementById('compId').value,
+        Papel: document.getElementById('compPapel').value,
+        NomeCompleto: document.getElementById('compNome').value,
+        Apelido: document.getElementById('compApelido').value,
+        Idade: document.getElementById('compIdade').value,
+        Zona: document.getElementById('compZona').value,
+        Bairro: document.getElementById('compBairro').value,
+        PosicaoMapa: document.getElementById('compPosicao').value,
+        FotoBase64: STATE.fotoTempBase64
+      });
+      fecharModal('modalComponente');
+      carregarDados();
+    }
+
+    function renderMapa() {
+      const mapObj = {};
+      STATE.mapa.forEach(m => { mapObj[String(m.Posicao).toUpperCase().trim()] = m; });
+      let html = `<thead><tr>
+        <th class="mapa-fila-header" style="width:62px;">LINHA</th>
+        <th class="mapa-fila-header">COLUNA A</th>
+        <th class="mapa-fila-header">COLUNA B</th>
+        <th class="mapa-fila-header">COLUNA C</th>
+        <th class="mapa-fila-header">COLUNA D</th>
+        <th class="mapa-fila-header">COLUNA E</th>
+        <th class="mapa-fila-header">COLUNA F</th>
+      </tr></thead><tbody>`;
+
+      for (let linha = 1; linha <= 12; linha++) {
+        html += `<tr><td class="mapa-fila-header">L${linha}</td>`;
+        ['A','B','C','D','E','F'].forEach(col => {
+          const pos = col + linha;
+          const cell = mapObj[pos] || {};
+          const casal = cell.ID_Cavalheiro && cell.ID_Dama;
+          const parcial = !casal && (cell.ID_Cavalheiro || cell.ID_Dama);
+          const cls = casal ? 'casal-ok' : (parcial ? 'parcial' : '');
+          html += `<td class="mapa-cell ${cls}" onclick="abrirModalMapa('${pos}')">
+            <div style="display:flex; justify-content:space-between; font-size:0.75rem; font-weight:900; color:var(--luar-roxo);">
+              <span>${pos}</span><span>${casal ? '★ Casal' : ''}</span>
+            </div>
+            <div style="font-size:0.76rem; color:#1E3A8A; font-weight:700; margin-top:4px;">♂ ${cell.NomeCavalheiro || '—'}</div>
+            <div style="font-size:0.76rem; color:#9D174D; font-weight:700; margin-top:2px;">♀ ${cell.NomeDama || '—'}</div>
+          </td>`;
+        });
+        html += '</tr>';
+      }
+      html += '</tbody>';
+      document.getElementById('tabelaMapa').innerHTML = html;
+    }
+
+    function abrirModalMapa(pos) {
+      document.getElementById('mapaPosicaoAtual').value = pos;
+      document.getElementById('tituloModalMapa').textContent = `Posição ${pos} — Formar / Ajustar Casal`;
+      const cell = STATE.mapa.find(m => m.Posicao === pos) || {};
+      const selCav = document.getElementById('mapaSelectCavalheiro');
+      const selDama = document.getElementById('mapaSelectDama');
+      selCav.innerHTML = '<option value="">— Vazio —</option>';
+      selDama.innerHTML = '<option value="">— Vazio —</option>';
+
+      STATE.componentes.filter(c => c.Papel === 'Cavalheiro').forEach(c => {
+        const lbl = (c.Apelido || c.NomeCompleto) + (c.PosicaoMapa ? ` (${c.PosicaoMapa})` : '');
+        selCav.innerHTML += `<option value="${c.ID}" ${String(cell.ID_Cavalheiro) === String(c.ID) ? 'selected' : ''}>${lbl}</option>`;
+      });
+      STATE.componentes.filter(c => c.Papel === 'Dama').forEach(c => {
+        const lbl = (c.Apelido || c.NomeCompleto) + (c.PosicaoMapa ? ` (${c.PosicaoMapa})` : '');
+        selDama.innerHTML += `<option value="${c.ID}" ${String(cell.ID_Dama) === String(c.ID) ? 'selected' : ''}>${lbl}</option>`;
+      });
+      document.getElementById('modalMapaCell').classList.add('open');
+    }
+
+    async function salvarPosicaoMapaModal() {
+      const pos = document.getElementById('mapaPosicaoAtual').value;
+      const cell = STATE.mapa.find(m => m.Posicao === pos) || {};
+      const novoCav = document.getElementById('mapaSelectCavalheiro').value;
+      const novaDama = document.getElementById('mapaSelectDama').value;
+
+      if (String(cell.ID_Cavalheiro || '') !== novoCav) {
+        if (cell.ID_Cavalheiro && !novoCav) await apiPost('moverComponenteNoMapa', { idComponente: cell.ID_Cavalheiro, novaPosicao: '' });
+        if (novoCav) await apiPost('moverComponenteNoMapa', { idComponente: novoCav, novaPosicao: pos });
+      }
+      if (String(cell.ID_Dama || '') !== novaDama) {
+        if (cell.ID_Dama && !novaDama) await apiPost('moverComponenteNoMapa', { idComponente: cell.ID_Dama, novaPosicao: '' });
+        if (novaDama) await apiPost('moverComponenteNoMapa', { idComponente: novaDama, novaPosicao: pos });
+      }
+      fecharModal('modalMapaCell');
+      carregarDados();
+    }
+
+    function renderDisciplina() {
+      const criticos = STATE.componentes
+        .filter(c => Number(c.FaltasInjustificadas) >= 1 || c.Status !== 'Ativo')
+        .sort((a, b) => Number(b.FaltasInjustificadas) - Number(a.FaltasInjustificadas));
+
+      document.getElementById('listaDisciplina').innerHTML = criticos.map(c => {
+        const limite = Number(c.FaltasInjustificadas) >= 3;
+        const bloqueado = c.Status === 'Bloqueado' || c.Status === 'Suspenso';
+        const btnAcao = bloqueado
+          ? `<button type="button" class="btn btn-blue btn-sm" onclick="abrirModalDisciplina('${c.ID}', 'DESBLOQUEAR')">🔓 Desbloquear</button>`
+          : `<button type="button" class="btn btn-primary btn-sm" onclick="abrirModalDisciplina('${c.ID}', 'APLICAR')">⚖️ Aplicar Medida</button>`;
+        return `<div style="padding:12px; border:2px solid ${limite ? '#DC2626' : '#E5E7EB'}; background:${limite ? '#FEF2F2' : '#FFF'}; border-radius:12px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <strong>${c.NomeCompleto}</strong> <span class="badge st-${c.Status}">${c.Status}</span>
+            <div style="font-size:0.8rem; margin-top:3px;">
+              Faltas sem justificativa: <strong style="color:#B91C1C;">${c.FaltasInjustificadas} / 3</strong>
+              ${Number(c.TaxaPendente) > 0 ? ` • Taxa pendente: <strong>R$ ${Number(c.TaxaPendente).toFixed(2)}</strong>` : ''}
+            </div>
+          </div>
+          <div>${btnAcao}</div>
+        </div>`;
+      }).join('') || '<p>Nenhuma pendência disciplinar no momento.</p>';
+    }
+
+    function abrirModalDisciplina(compId, modo) {
+      document.getElementById('discCompId').value = compId;
+      document.getElementById('discModo').value = modo;
+      document.getElementById('tituloModalDisc').textContent = modo === 'DESBLOQUEAR' ? 'Desbloquear Componente' : 'Aplicar Medida Disciplinar';
+      document.getElementById('boxAplicarDisc').classList.toggle('hidden', modo === 'DESBLOQUEAR');
+      document.getElementById('boxDesbloquearDisc').classList.toggle('hidden', modo !== 'DESBLOQUEAR');
+      document.getElementById('modalDisciplina').classList.add('open');
+    }
+
+    async function confirmarAcaoDisciplinar() {
+      const compId = document.getElementById('discCompId').value;
+      const modo = document.getElementById('discModo').value;
+      if (modo === 'APLICAR') {
+        await apiPost('aplicarAcaoDisciplinar', {
+          idComponente: compId,
+          tipoAcao: document.getElementById('discTipoAcao').value,
+          valorTaxa: document.getElementById('discValorTaxa').value,
+          motivo: document.getElementById('discMotivo').value
+        });
+      } else {
+        const fileInput = document.getElementById('desbArquivo');
+        let b64 = '', fname = '';
+        if (fileInput.files && fileInput.files[0]) {
+          fname = fileInput.files[0].name;
+          b64 = await lerArquivoBase64(fileInput.files[0]);
+        }
+        await apiPost('desbloquearComponente', {
+          idComponente: compId,
+          justificativa: document.getElementById('desbJustificativa').value,
+          confirmacaoManual: document.getElementById('desbManualCheck').checked,
+          comprovanteBase64: b64,
+          comprovanteNome: fname
+        });
+      }
+      fecharModal('modalDisciplina');
+      carregarDados();
+    }
+
+    async function gerarRelatorioPDF() {
+      const res = await apiPost('gerarPdfRelatorioFrequencia', {
+        mes: document.getElementById('relMes').value,
+        idEnsaio: document.getElementById('relEnsaio').value,
+        papel: document.getElementById('relPapel').value,
+        status: document.getElementById('relStatus').value,
+        zona: document.getElementById('relZona').value
+      });
+      if (res && res.ok) baixarBase64(res.base64, res.filename, 'application/pdf');
+    }
+
+    async function exportarMapaPDF() {
+      const res = await apiGet('gerarPdfMapaCompleto');
+      if (res && res.ok) baixarBase64(res.base64, res.filename, 'application/pdf');
+    }
+
+    function baixarBase64(b64, filename, mime) {
+      const link = document.createElement('a');
+      link.href = 'data:' + mime + ';base64,' + b64;
+      link.download = filename;
+      link.click();
+    }
+
+    function lerArquivoBase64(file) {
+      return new Promise(resolve => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.readAsDataURL(file);
+      });
+    }
+
+    function fecharModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    popularSelectPosicoes();
+    carregarDados();
+  </script>
+</body>
+</html>
