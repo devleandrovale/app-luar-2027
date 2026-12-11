@@ -84,6 +84,40 @@
       color: #57534E;
     }
 
+    .checkin-filter-grid {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .checkin-aviso-pendente {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #FEF3C7;
+      color: #92400E;
+      border: 1px solid #F59E0B;
+      margin-top: 4px;
+    }
+    .checkin-aviso-feito {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #DCFCE7;
+      color: #166534;
+      border: 1px solid #16A34A;
+      margin-top: 4px;
+    }
+
     .card-row-item {
       display: flex;
       justify-content: space-between;
@@ -204,12 +238,73 @@
       }
       input, select, textarea {
         font-size: 16px !important;
-        min-height: 44px;
+        min-height: 42px;
+      }
+      .checkin-filter-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .role-group-block {
+        margin-bottom: 12px;
+      }
+      .role-group-title {
+        font-size: 0.78rem;
+        padding: 6px 10px;
+        margin-bottom: 7px;
       }
       .role-group-block .form-grid {
         grid-template-columns: 1fr;
         gap: 12px;
       }
+      #listaChamadaManual .card-row-item {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: center;
+        padding: 8px 10px;
+        margin-bottom: 7px;
+        gap: 8px;
+        border-radius: 10px;
+      }
+      #listaChamadaManual .card-row-main {
+        gap: 9px;
+        flex: 1 1 auto;
+      }
+      #listaChamadaManual .card-row-avatar {
+        width: 52px;
+        height: 52px;
+        border-radius: 9px;
+      }
+      #listaChamadaManual .checkin-nome {
+        font-size: 0.86rem !important;
+        line-height: 1.2;
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #listaChamadaManual .checkin-meta {
+        font-size: 0.71rem !important;
+        line-height: 1.25;
+        margin-top: 1px !important;
+      }
+      #listaChamadaManual .checkin-aviso-pendente,
+      #listaChamadaManual .checkin-aviso-feito {
+        font-size: 0.65rem;
+        padding: 1px 6px;
+        margin-top: 3px;
+      }
+      #listaChamadaManual .card-row-actions {
+        flex-direction: column;
+        width: auto;
+        gap: 4px;
+      }
+      #listaChamadaManual .card-row-actions .btn {
+        min-height: 30px;
+        padding: 4px 8px;
+        font-size: 0.72rem;
+        white-space: nowrap;
+      }
+
       .card-row-item {
         flex-direction: column;
         align-items: stretch;
@@ -307,9 +402,24 @@
           <div id="qrFeedback" style="margin-top:10px; font-weight:bold; text-align:center;"></div>
         </div>
 
-        <div class="field" style="margin-bottom:10px;">
-          <label>Pendentes de Registro (Buscar por Nome, Apelido, CPF ou Posição)</label>
-          <input type="text" id="buscaChamada" placeholder="Digite nome, apelido, CPF ou A1..." oninput="renderListaChamadaManual()">
+        <div class="checkin-filter-grid">
+          <div class="field" style="margin:0;">
+            <label>Pendentes de Registro (Nome, Apelido, CPF ou Posição)</label>
+            <input type="text" id="buscaChamada" placeholder="Digite nome, apelido, CPF ou A1..." oninput="renderListaChamadaManual()">
+          </div>
+          <div class="field" style="margin:0;">
+            <label>Filtrar por Papel</label>
+            <select id="filtroChamadaPapel" onchange="renderListaChamadaManual()">
+              <option value="TODOS">Todos os Papéis</option>
+              <option value="Dama">Dama</option>
+              <option value="Cavalheiro">Cavalheiro</option>
+              <option value="Teatro">Teatro</option>
+              <option value="Produção">Produção</option>
+              <option value="Coordenação">Coordenação</option>
+              <option value="Diretoria">Diretoria</option>
+              <option value="Presidente">Presidente</option>
+            </select>
+          </div>
         </div>
         <div id="listaChamadaManual"></div>
       </div>
@@ -1267,6 +1377,7 @@
       const idEnsaio = document.getElementById('selectEnsaioAtivo').value;
       const termo = (document.getElementById('buscaChamada').value || '').toLowerCase();
       const termoDigitos = limparCpfJs(termo);
+      const papelFiltro = (document.getElementById('filtroChamadaPapel') && document.getElementById('filtroChamadaPapel').value) || 'TODOS';
       const resumoEl = document.getElementById('resumoChamadaPendentes');
 
       if (!idEnsaio) {
@@ -1275,23 +1386,27 @@
         return;
       }
 
-      const jaRegistrados = new Set(
-        STATE.frequencia
-          .filter(f => String(f.ID_Ensaio) === String(idEnsaio))
-          .map(f => String(f.ID_Componente))
-      );
+      const registrosPorComp = {};
+      STATE.frequencia
+        .filter(f => String(f.ID_Ensaio) === String(idEnsaio))
+        .forEach(f => {
+          registrosPorComp[String(f.ID_Componente)] = f;
+        });
 
-      const todosPendentes = STATE.componentes.filter(c => !jaRegistrados.has(String(c.ID)));
+      const todosPendentes = STATE.componentes.filter(c => !registrosPorComp[String(c.ID)]);
+      const totalRegistrados = STATE.componentes.length - todosPendentes.length;
       if (resumoEl) {
-        resumoEl.textContent = `Faltam ${todosPendentes.length} de ${STATE.componentes.length} componentes (${jaRegistrados.size} já registrados)`;
+        resumoEl.textContent = `Pendentes: ${todosPendentes.length} de ${STATE.componentes.length} (${totalRegistrados} registrados)`;
       }
 
-      const lista = todosPendentes.filter(c =>
-        c.NomeCompleto.toLowerCase().includes(termo) ||
-        String(c.Apelido || '').toLowerCase().includes(termo) ||
-        String(c.PosicaoMapa || '').toLowerCase().includes(termo) ||
-        (termoDigitos && limparCpfJs(c.CPF).includes(termoDigitos))
-      );
+      const lista = todosPendentes.filter(c => {
+        if (papelFiltro !== 'TODOS' && String(c.Papel || '') !== papelFiltro) return false;
+        if (!termo) return true;
+        return c.NomeCompleto.toLowerCase().includes(termo) ||
+               String(c.Apelido || '').toLowerCase().includes(termo) ||
+               String(c.PosicaoMapa || '').toLowerCase().includes(termo) ||
+               (termoDigitos && limparCpfJs(c.CPF).includes(termoDigitos));
+      });
 
       if (STATE.componentes.length === 0) {
         document.getElementById('listaChamadaManual').innerHTML = '<p style="font-size:0.85rem; color:#57534E;">Nenhum componente cadastrado.</p>';
@@ -1313,12 +1428,17 @@
         const estilo = getPapelStyle(grp.papel);
         const itensHtml = grp.itens.map(c => {
           const foto = c.FotoThumb || './logo-512.png';
+          const reg = registrosPorComp[String(c.ID)];
+          const avisoHtml = reg
+            ? `<span class="checkin-aviso-feito">✅ Chamada marcada (${reg.StatusPresenca || 'Registrado'})</span>`
+            : `<span class="checkin-aviso-pendente">⏳ Pendente de marcação</span>`;
           return `<div id="chamada-item-${c.ID}" class="card-row-item ${estilo.cardClass}">
             <div class="card-row-main">
               <img src="${foto}" onerror="this.src='./logo-512.png'" alt="${c.NomeCompleto}" class="card-row-avatar">
               <div style="min-width:0;">
-                <strong style="font-size:0.96rem;">${c.NomeCompleto}</strong> ${c.Apelido ? '(' + c.Apelido + ')' : ''}
-                <div class="role-muted" style="font-size:0.8rem; margin-top:2px;">${c.Papel} • Mapa: <strong>${c.PosicaoMapa || '—'}</strong> • Faltas s/ just.: <strong>${c.FaltasInjustificadas}/3</strong></div>
+                <strong class="checkin-nome" style="font-size:0.96rem;">${c.NomeCompleto}</strong>
+                <div class="role-muted checkin-meta" style="font-size:0.8rem; margin-top:2px;">${c.Apelido ? '"' + c.Apelido + '" • ' : ''}${c.Papel} • Mapa: <strong>${c.PosicaoMapa || '—'}</strong> • Faltas: <strong>${c.FaltasInjustificadas}/3</strong></div>
+                <div>${avisoHtml}</div>
               </div>
             </div>
             <div class="card-row-actions">
