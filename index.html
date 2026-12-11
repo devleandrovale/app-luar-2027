@@ -13,16 +13,20 @@
   <link rel="stylesheet" href="./styles.css">
   <style>
     .role-group-block {
-      margin-bottom: 16px;
+      margin-bottom: 18px;
+    }
+    .role-group-block .form-grid {
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 14px;
     }
     .role-group-title {
       font-size: 0.85rem;
       font-weight: 900;
       letter-spacing: 0.4px;
       text-transform: uppercase;
-      padding: 6px 12px;
+      padding: 7px 14px;
       border-radius: 8px;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -885,12 +889,12 @@
           const reg = registrosEnsaio.find(f => String(f.ID_Componente) === String(c.ID) && String(f.StatusPresenca) === 'Presente');
           const metodo = reg && reg.MetodoCheckin ? ` • via ${reg.MetodoCheckin}` : '';
           const foto = c.FotoThumb || './logo-512.png';
-          return `<div class="${estilo.cardClass}" style="display:flex; justify-content:space-between; align-items:center; padding:10px; border-radius:10px; margin-bottom:8px; gap:8px; flex-wrap:wrap;">
-            <div style="display:flex; align-items:center; gap:10px;">
-              <img src="${foto}" onerror="this.src='./logo-512.png'" alt="${c.NomeCompleto}" style="width:42px; height:42px; border-radius:9px; object-fit:cover; border:2px solid #2B211B; background:#F5F5F4; flex-shrink:0;">
-              <div>
-                <strong>${c.NomeCompleto}</strong> ${c.Apelido ? '(' + c.Apelido + ')' : ''}
-                <div class="role-muted" style="font-size:0.76rem;">${c.Papel} • Mapa: <strong>${c.PosicaoMapa || '—'}</strong>${metodo}</div>
+          return `<div class="${estilo.cardClass}" style="display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-radius:12px; margin-bottom:10px; gap:12px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
+              <img src="${foto}" onerror="this.src='./logo-512.png'" alt="${c.NomeCompleto}" style="width:64px; height:64px; border-radius:12px; object-fit:cover; border:2px solid #2B211B; background:#F5F5F4; flex-shrink:0;">
+              <div style="min-width:0;">
+                <strong style="font-size:0.95rem;">${c.NomeCompleto}</strong> ${c.Apelido ? '(' + c.Apelido + ')' : ''}
+                <div class="role-muted" style="font-size:0.8rem; margin-top:2px;">${c.Papel} • Mapa: <strong>${c.PosicaoMapa || '—'}</strong>${metodo}</div>
               </div>
             </div>
             <span class="badge st-Ativo">Presente</span>
@@ -1134,15 +1138,15 @@
         const estilo = getPapelStyle(grp.papel);
         const itensHtml = grp.itens.map(c => {
           const foto = c.FotoThumb || './logo-512.png';
-          return `<div id="chamada-item-${c.ID}" class="${estilo.cardClass}" style="display:flex; justify-content:space-between; align-items:center; padding:10px; border-radius:10px; margin-bottom:8px; gap:10px; flex-wrap:wrap;">
-            <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
-              <img src="${foto}" onerror="this.src='./logo-512.png'" alt="${c.NomeCompleto}" style="width:46px; height:46px; border-radius:10px; object-fit:cover; border:2px solid #2B211B; background:#F5F5F4; flex-shrink:0;">
+          return `<div id="chamada-item-${c.ID}" class="${estilo.cardClass}" style="display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-radius:12px; margin-bottom:10px; gap:12px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
+              <img src="${foto}" onerror="this.src='./logo-512.png'" alt="${c.NomeCompleto}" style="width:64px; height:64px; border-radius:12px; object-fit:cover; border:2px solid #2B211B; background:#F5F5F4; flex-shrink:0;">
               <div style="min-width:0;">
-                <strong>${c.NomeCompleto}</strong> ${c.Apelido ? '(' + c.Apelido + ')' : ''}
-                <div class="role-muted" style="font-size:0.76rem;">${c.Papel} • Mapa: <strong>${c.PosicaoMapa || '—'}</strong> • Faltas s/ just.: <strong>${c.FaltasInjustificadas}/3</strong></div>
+                <strong style="font-size:0.95rem;">${c.NomeCompleto}</strong> ${c.Apelido ? '(' + c.Apelido + ')' : ''}
+                <div class="role-muted" style="font-size:0.8rem; margin-top:2px;">${c.Papel} • Mapa: <strong>${c.PosicaoMapa || '—'}</strong> • Faltas s/ just.: <strong>${c.FaltasInjustificadas}/3</strong></div>
               </div>
             </div>
-            <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+            <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
               <span class="badge">Pendente</span>
               <button type="button" class="btn btn-blue btn-sm" onclick="marcarPresenteManual('${c.ID}')">✓ Presente</button>
               <button type="button" class="btn btn-light btn-sm" onclick="abrirModalFalta('${c.ID}', '${c.NomeCompleto.replace(/'/g, '')}')">✕ Falta</button>
@@ -1244,21 +1248,21 @@
           const cpfTexto = cpfLimpo ? formatarCpfDisplay(cpfLimpo) : 'Não cadastrado';
           const foto = c.FotoThumb || './logo-512.png';
           const idadeExib = obterIdadeParaExibicao(c);
-          return `<div class="kpi-box ${estilo.cardClass}" style="display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
-            <div style="display:flex; gap:10px; align-items:center;">
-              <img src="${foto}" onerror="this.src='./logo-512.png'" style="width:62px; height:62px; border-radius:12px; object-fit:cover; border:2px solid #2B211B; background:#F5F5F4; flex-shrink:0;">
-              <div>
-                <div style="font-weight:900; font-size:0.95rem;">${c.NomeCompleto}</div>
-                <div class="role-muted" style="font-size:0.78rem;">${c.Apelido ? '"' + c.Apelido + '" • ' : ''}${c.Papel} • ${idadeExib} anos</div>
-                <div style="font-size:0.75rem;">Mapa: <strong>${c.PosicaoMapa || 'A definir'}</strong> • ${c.Zona} (${c.Bairro || '—'})</div>
-                <div class="role-muted" style="font-size:0.72rem; font-weight:800;">CPF: ${cpfTexto}</div>
+          return `<div class="kpi-box ${estilo.cardClass}" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px; padding:14px;">
+            <div style="display:flex; gap:12px; align-items:center;">
+              <img src="${foto}" onerror="this.src='./logo-512.png'" style="width:84px; height:84px; border-radius:14px; object-fit:cover; border:2px solid #2B211B; background:#F5F5F4; flex-shrink:0;">
+              <div style="min-width:0; flex:1;">
+                <div style="font-weight:900; font-size:1rem; line-height:1.25;">${c.NomeCompleto}</div>
+                <div class="role-muted" style="font-size:0.8rem; margin-top:2px;">${c.Apelido ? '"' + c.Apelido + '" • ' : ''}${c.Papel} • ${idadeExib} anos</div>
+                <div style="font-size:0.78rem; margin-top:2px;">Mapa: <strong>${c.PosicaoMapa || 'A definir'}</strong> • ${c.Zona} (${c.Bairro || '—'})</div>
+                <div class="role-muted" style="font-size:0.76rem; font-weight:800; margin-top:2px;">CPF: ${cpfTexto}</div>
               </div>
             </div>
-            <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
               <span class="badge st-${c.Status}">${c.Status}</span>
-              <span style="font-size:0.76rem; font-weight:700;">Faltas s/ just.: ${c.FaltasInjustificadas}/3</span>
+              <span style="font-size:0.78rem; font-weight:700;">Faltas s/ just.: ${c.FaltasInjustificadas}/3</span>
             </div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" class="btn btn-light btn-sm" onclick="abrirModalComponentePorId('${c.ID}')">✏️ Editar</button>
               <a class="btn btn-blue btn-sm" href="${linkCard}" target="_blank">🪪 Carteirinha</a>
               <button type="button" class="btn btn-danger btn-sm" onclick="confirmarExclusaoComponente('${c.ID}', '${c.NomeCompleto.replace(/'/g, '')}')">🗑️ Excluir</button>
@@ -1486,18 +1490,22 @@
         const itensHtml = grp.itens.map(c => {
           const limite = Number(c.FaltasInjustificadas) >= 3;
           const bloqueado = c.Status === 'Bloqueado' || c.Status === 'Suspenso';
+          const foto = c.FotoThumb || './logo-512.png';
           const btnAcao = bloqueado
             ? `<button type="button" class="btn btn-blue btn-sm" onclick="abrirModalDisciplina('${c.ID}', 'DESBLOQUEAR')">🔓 Desbloquear</button>`
             : `<button type="button" class="btn btn-primary btn-sm" onclick="abrirModalDisciplina('${c.ID}', 'APLICAR')">⚖️ Aplicar Medida</button>`;
-          return `<div class="${estilo.cardClass}" style="padding:12px; border-radius:12px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; ${limite ? 'outline:2px solid #DC2626;' : ''}">
-            <div>
-              <strong>${c.NomeCompleto}</strong> <span class="badge st-${c.Status}">${c.Status}</span>
-              <div class="role-muted" style="font-size:0.8rem; margin-top:3px;">
-                ${c.Papel} • Faltas sem justificativa: <strong style="color:#B91C1C;">${c.FaltasInjustificadas} / 3</strong>
-                ${Number(c.TaxaPendente) > 0 ? ` • Taxa pendente: <strong>R$ ${Number(c.TaxaPendente).toFixed(2)}</strong>` : ''}
+          return `<div class="${estilo.cardClass}" style="padding:12px 14px; border-radius:12px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; ${limite ? 'outline:2px solid #DC2626;' : ''}">
+            <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
+              <img src="${foto}" onerror="this.src='./logo-512.png'" alt="${c.NomeCompleto}" style="width:64px; height:64px; border-radius:12px; object-fit:cover; border:2px solid #2B211B; background:#F5F5F4; flex-shrink:0;">
+              <div style="min-width:0;">
+                <strong style="font-size:0.95rem;">${c.NomeCompleto}</strong> <span class="badge st-${c.Status}">${c.Status}</span>
+                <div class="role-muted" style="font-size:0.8rem; margin-top:3px;">
+                  ${c.Papel} • Faltas sem justificativa: <strong style="color:#B91C1C;">${c.FaltasInjustificadas} / 3</strong>
+                  ${Number(c.TaxaPendente) > 0 ? ` • Taxa pendente: <strong>R$ ${Number(c.TaxaPendente).toFixed(2)}</strong>` : ''}
+                </div>
               </div>
             </div>
-            <div>${btnAcao}</div>
+            <div style="flex-shrink:0;">${btnAcao}</div>
           </div>`;
         }).join('');
 
