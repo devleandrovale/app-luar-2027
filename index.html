@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#1B3B96">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,11 +12,23 @@
   <title>Luar do São João 2027 — Coordenação Administrativa</title>
   <link rel="stylesheet" href="./styles.css">
   <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      overflow-x: hidden;
+      max-width: 100%;
+    }
+    button, a.btn, select, input, textarea {
+      touch-action: manipulation;
+    }
+
     .role-group-block {
       margin-bottom: 18px;
     }
     .role-group-block .form-grid {
-      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
       gap: 14px;
     }
     .role-group-title {
@@ -24,8 +36,8 @@
       font-weight: 900;
       letter-spacing: 0.4px;
       text-transform: uppercase;
-      padding: 7px 14px;
-      border-radius: 8px;
+      padding: 8px 14px;
+      border-radius: 10px;
       margin-bottom: 10px;
       display: flex;
       justify-content: space-between;
@@ -71,14 +83,174 @@
     .role-muted {
       color: #57534E;
     }
+
+    .card-row-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .card-row-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1 1 230px;
+    }
+    .card-row-avatar {
+      width: 66px;
+      height: 66px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 2px solid #2B211B;
+      background: #F5F5F4;
+      flex-shrink: 0;
+    }
+    .card-row-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .elenco-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+      border-radius: 14px;
+    }
+    .elenco-card-top {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .elenco-avatar {
+      width: 86px;
+      height: 86px;
+      border-radius: 14px;
+      object-fit: cover;
+      border: 2px solid #2B211B;
+      background: #F5F5F4;
+      flex-shrink: 0;
+    }
+    .elenco-card-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .elenco-card-btns .btn {
+      flex: 1 1 auto;
+      justify-content: center;
+      min-height: 40px;
+    }
+
+    .nav-bar {
+      padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 10px 10px 88px 10px;
+      }
+      .topbar-inner {
+        padding: 10px 12px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+      .topbar-inner > div:last-child {
+        justify-content: space-between;
+      }
+      .topbar-inner > div:last-child .btn {
+        flex: 1 1 auto;
+        justify-content: center;
+        min-height: 38px;
+      }
+      .brand-title {
+        font-size: 1rem;
+      }
+      .brand-sub {
+        font-size: 0.72rem;
+      }
+      .card {
+        padding: 14px 12px;
+        border-radius: 14px;
+      }
+      .card-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+      }
+      .kpi-box {
+        padding: 10px;
+      }
+      .kpi-val {
+        font-size: 1.35rem;
+      }
+      input, select, textarea {
+        font-size: 16px !important;
+        min-height: 44px;
+      }
+      .role-group-block .form-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .card-row-item {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 12px;
+      }
+      .card-row-avatar {
+        width: 72px;
+        height: 72px;
+      }
+      .card-row-actions {
+        width: 100%;
+        justify-content: stretch;
+      }
+      .card-row-actions .btn {
+        flex: 1;
+        justify-content: center;
+        min-height: 42px;
+      }
+      .elenco-avatar {
+        width: 92px;
+        height: 92px;
+      }
+      .modal-box {
+        width: 96vw;
+        max-height: 90vh;
+        border-radius: 16px;
+      }
+      .nav-item {
+        min-width: 62px;
+        font-size: 0.68rem;
+        padding: 6px 4px;
+      }
+    }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <div style="display:flex; align-items:center; gap:12px;">
-        <img id="headerLogoLuar" src="./logo-512.png" alt="Luar do São João" style="height:50px; width:auto; object-fit:contain;">
-        <div>
+        <img id="headerLogoLuar" src="./logo-512.png" alt="Luar do São João" style="height:48px; width:auto; object-fit:contain; flex-shrink:0;">
+        <div style="min-width:0;">
           <div class="brand-title">
             <span>LUAR DO SÃO JOÃO</span>
             <span class="brand-badge">2027</span>
@@ -122,7 +294,7 @@
             <select id="selectEnsaioAtivo" onchange="sincronizarEnsaioSelecionado(this.value)"></select>
           </div>
           <div class="field" style="display:flex; align-items:flex-end; gap:8px;">
-            <button type="button" class="btn btn-primary" style="width:100%;" onclick="toggleLeitorQR()">📷 Ler QR Code na Entrada</button>
+            <button type="button" class="btn btn-primary" style="width:100%; min-height:44px; justify-content:center;" onclick="toggleLeitorQR()">📷 Ler QR Code na Entrada</button>
           </div>
         </div>
 
@@ -177,7 +349,7 @@
     <section id="tab-componentes" class="tab-section hidden">
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">💃🕺 Elenco & Equipe (Damas, Cavalheiros, Teatro, Produção, Coordenação, Diretoria e Presidente)</h2>
+          <h2 class="card-title">💃🕺 Elenco & Equipe</h2>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn btn-gold" onclick="copiarLinkAppComponenteGeral()">📱 Link Geral App Componente</button>
             <button type="button" class="btn btn-primary" onclick="abrirModalComponente()">+ Cadastrar Componente</button>
@@ -785,7 +957,10 @@
       document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
       document.getElementById('tab-' + nome).classList.remove('hidden');
       document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-      if (btn) btn.classList.add('active');
+      if (btn) {
+        btn.classList.add('active');
+        btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
       if (nome !== 'checkin') pararLeitorQR();
       if (nome === 'frequencia') renderAbaFrequencia();
     }
@@ -889,11 +1064,11 @@
           const reg = registrosEnsaio.find(f => String(f.ID_Componente) === String(c.ID) && String(f.StatusPresenca) === 'Presente');
           const metodo = reg && reg.MetodoCheckin ? ` • via ${reg.MetodoCheckin}` : '';
           const foto = c.FotoThumb || './logo-512.png';
-          return `<div class="${estilo.cardClass}" style="display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-radius:12px; margin-bottom:10px; gap:12px; flex-wrap:wrap;">
-            <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
-              <img src="${foto}" onerror="this.src='./logo-512.png'" alt="${c.NomeCompleto}" style="width:64px; height:64px; border-radius:12px; object-fit:cover; border:2px solid #2B211B; background:#F5F5F4; flex-shrink:0;">
+          return `<div class="card-row-item ${estilo.cardClass}">
+            <div class="card-row-main">
+              <img src="${foto}" onerror="this.src='./logo-512.png'" alt="${c.NomeCompleto}" class="card-row-avatar">
               <div style="min-width:0;">
-                <strong style="font-size:0.95rem;">${c.NomeCompleto}</strong> ${c.Apelido ? '(' + c.Apelido + ')' : ''}
+                <strong style="font-size:0.96rem;">${c.NomeCompleto}</strong> ${c.Apelido ? '(' + c.Apelido + ')' : ''}
                 <div class="role-muted" style="font-size:0.8rem; margin-top:2px;">${c.Papel} • Mapa: <strong>${c.PosicaoMapa || '—'}</strong>${metodo}</div>
               </div>
             </div>
@@ -1138,16 +1313,15 @@
         const estilo = getPapelStyle(grp.papel);
         const itensHtml = grp.itens.map(c => {
           const foto = c.FotoThumb || './logo-512.png';
-          return `<div id="chamada-item-${c.ID}" class="${estilo.cardClass}" style="display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-radius:12px; margin-bottom:10px; gap:12px; flex-wrap:wrap;">
-            <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
-              <img src="${foto}" onerror="this.src='./logo-512.png'" alt="${c.NomeCompleto}" style="width:64px; height:64px; border-radius:12px; object-fit:cover; border:2px solid #2B211B; background:#F5F5F4; flex-shrink:0;">
+          return `<div id="chamada-item-${c.ID}" class="card-row-item ${estilo.cardClass}">
+            <div class="card-row-main">
+              <img src="${foto}" onerror="this.src='./logo-512.png'" alt="${c.NomeCompleto}" class="card-row-avatar">
               <div style="min-width:0;">
-                <strong style="font-size:0.95rem;">${c.NomeCompleto}</strong> ${c.Apelido ? '(' + c.Apelido + ')' : ''}
+                <strong style="font-size:0.96rem;">${c.NomeCompleto}</strong> ${c.Apelido ? '(' + c.Apelido + ')' : ''}
                 <div class="role-muted" style="font-size:0.8rem; margin-top:2px;">${c.Papel} • Mapa: <strong>${c.PosicaoMapa || '—'}</strong> • Faltas s/ just.: <strong>${c.FaltasInjustificadas}/3</strong></div>
               </div>
             </div>
-            <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
-              <span class="badge">Pendente</span>
+            <div class="card-row-actions">
               <button type="button" class="btn btn-blue btn-sm" onclick="marcarPresenteManual('${c.ID}')">✓ Presente</button>
               <button type="button" class="btn btn-light btn-sm" onclick="abrirModalFalta('${c.ID}', '${c.NomeCompleto.replace(/'/g, '')}')">✕ Falta</button>
             </div>
@@ -1248,9 +1422,9 @@
           const cpfTexto = cpfLimpo ? formatarCpfDisplay(cpfLimpo) : 'Não cadastrado';
           const foto = c.FotoThumb || './logo-512.png';
           const idadeExib = obterIdadeParaExibicao(c);
-          return `<div class="kpi-box ${estilo.cardClass}" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px; padding:14px;">
-            <div style="display:flex; gap:12px; align-items:center;">
-              <img src="${foto}" onerror="this.src='./logo-512.png'" style="width:84px; height:84px; border-radius:14px; object-fit:cover; border:2px solid #2B211B; background:#F5F5F4; flex-shrink:0;">
+          return `<div class="kpi-box elenco-card ${estilo.cardClass}">
+            <div class="elenco-card-top">
+              <img src="${foto}" onerror="this.src='./logo-512.png'" class="elenco-avatar" alt="${c.NomeCompleto}">
               <div style="min-width:0; flex:1;">
                 <div style="font-weight:900; font-size:1rem; line-height:1.25;">${c.NomeCompleto}</div>
                 <div class="role-muted" style="font-size:0.8rem; margin-top:2px;">${c.Apelido ? '"' + c.Apelido + '" • ' : ''}${c.Papel} • ${idadeExib} anos</div>
@@ -1262,7 +1436,7 @@
               <span class="badge st-${c.Status}">${c.Status}</span>
               <span style="font-size:0.78rem; font-weight:700;">Faltas s/ just.: ${c.FaltasInjustificadas}/3</span>
             </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <div class="elenco-card-btns">
               <button type="button" class="btn btn-light btn-sm" onclick="abrirModalComponentePorId('${c.ID}')">✏️ Editar</button>
               <a class="btn btn-blue btn-sm" href="${linkCard}" target="_blank">🪪 Carteirinha</a>
               <button type="button" class="btn btn-danger btn-sm" onclick="confirmarExclusaoComponente('${c.ID}', '${c.NomeCompleto.replace(/'/g, '')}')">🗑️ Excluir</button>
@@ -1494,18 +1668,18 @@
           const btnAcao = bloqueado
             ? `<button type="button" class="btn btn-blue btn-sm" onclick="abrirModalDisciplina('${c.ID}', 'DESBLOQUEAR')">🔓 Desbloquear</button>`
             : `<button type="button" class="btn btn-primary btn-sm" onclick="abrirModalDisciplina('${c.ID}', 'APLICAR')">⚖️ Aplicar Medida</button>`;
-          return `<div class="${estilo.cardClass}" style="padding:12px 14px; border-radius:12px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; ${limite ? 'outline:2px solid #DC2626;' : ''}">
-            <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
-              <img src="${foto}" onerror="this.src='./logo-512.png'" alt="${c.NomeCompleto}" style="width:64px; height:64px; border-radius:12px; object-fit:cover; border:2px solid #2B211B; background:#F5F5F4; flex-shrink:0;">
+          return `<div class="card-row-item ${estilo.cardClass}" style="${limite ? 'outline:2px solid #DC2626;' : ''}">
+            <div class="card-row-main">
+              <img src="${foto}" onerror="this.src='./logo-512.png'" alt="${c.NomeCompleto}" class="card-row-avatar">
               <div style="min-width:0;">
-                <strong style="font-size:0.95rem;">${c.NomeCompleto}</strong> <span class="badge st-${c.Status}">${c.Status}</span>
+                <strong style="font-size:0.96rem;">${c.NomeCompleto}</strong> <span class="badge st-${c.Status}">${c.Status}</span>
                 <div class="role-muted" style="font-size:0.8rem; margin-top:3px;">
                   ${c.Papel} • Faltas sem justificativa: <strong style="color:#B91C1C;">${c.FaltasInjustificadas} / 3</strong>
                   ${Number(c.TaxaPendente) > 0 ? ` • Taxa pendente: <strong>R$ ${Number(c.TaxaPendente).toFixed(2)}</strong>` : ''}
                 </div>
               </div>
             </div>
-            <div style="flex-shrink:0;">${btnAcao}</div>
+            <div class="card-row-actions">${btnAcao}</div>
           </div>`;
         }).join('');
 
