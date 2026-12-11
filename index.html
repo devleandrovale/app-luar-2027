@@ -11,6 +11,63 @@
   <link rel="manifest" href="./manifest-coord.json">
   <title>Luar do São João 2027 — Coordenação Administrativa</title>
   <link rel="stylesheet" href="./styles.css">
+  <style>
+    .role-group-block {
+      margin-bottom: 16px;
+    }
+    .role-group-title {
+      font-size: 0.85rem;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      padding: 6px 12px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1.5px solid #2B211B;
+      background: #F5F5F4;
+      color: #1A1614;
+    }
+
+    .role-card-cavalheiro {
+      background: #EFF6FF !important;
+      border: 2px solid #1D4ED8 !important;
+      color: #0F172A !important;
+    }
+    .role-card-dama {
+      background: #FDF2F8 !important;
+      border: 2px solid #DB2777 !important;
+      color: #1A1614 !important;
+    }
+    .role-card-coordenacao {
+      background: #F0FDF4 !important;
+      border: 2px solid #15803D !important;
+      color: #14532D !important;
+    }
+    .role-card-producao {
+      background: #18181B !important;
+      border: 2px solid #09090B !important;
+      color: #FAFAFA !important;
+    }
+    .role-card-producao .role-muted {
+      color: #D4D4D8 !important;
+    }
+    .role-card-teatro {
+      background: #FEFCE8 !important;
+      border: 2px solid #CA8A04 !important;
+      color: #1A1614 !important;
+    }
+    .role-card-diretoria {
+      background: #FFFBEB !important;
+      border: 2px solid #B45309 !important;
+      color: #451A03 !important;
+    }
+    .role-muted {
+      color: #57534E;
+    }
+  </style>
 </head>
 <body>
   <header class="topbar">
@@ -116,7 +173,7 @@
     <section id="tab-componentes" class="tab-section hidden">
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">💃🕺 Elenco & Equipe (Cavalheiros, Damas, Produção, Teatro, Coordenação, Diretoria e Presidente)</h2>
+          <h2 class="card-title">💃🕺 Elenco & Equipe (Damas, Cavalheiros, Teatro, Produção, Coordenação, Diretoria e Presidente)</h2>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn btn-gold" onclick="copiarLinkAppComponenteGeral()">📱 Link Geral App Componente</button>
             <button type="button" class="btn btn-primary" onclick="abrirModalComponente()">+ Cadastrar Componente</button>
@@ -128,10 +185,10 @@
           <div class="field">
             <select id="filtroCompPapel" onchange="renderComponentes()">
               <option value="TODOS">Todos os Papéis</option>
-              <option value="Cavalheiro">Cavalheiro</option>
               <option value="Dama">Dama</option>
-              <option value="Produção">Produção</option>
+              <option value="Cavalheiro">Cavalheiro</option>
               <option value="Teatro">Teatro</option>
+              <option value="Produção">Produção</option>
               <option value="Coordenação">Coordenação</option>
               <option value="Diretoria">Diretoria</option>
               <option value="Presidente">Presidente</option>
@@ -149,7 +206,7 @@
           </div>
         </div>
 
-        <div id="gridComponentes" class="form-grid"></div>
+        <div id="gridComponentes"></div>
       </div>
     </section>
 
@@ -183,10 +240,10 @@
             <label>Papel</label>
             <select id="relPapel">
               <option value="TODOS">Todos</option>
-              <option value="Cavalheiro">Cavalheiro</option>
               <option value="Dama">Dama</option>
-              <option value="Produção">Produção</option>
+              <option value="Cavalheiro">Cavalheiro</option>
               <option value="Teatro">Teatro</option>
+              <option value="Produção">Produção</option>
               <option value="Coordenação">Coordenação</option>
               <option value="Diretoria">Diretoria</option>
               <option value="Presidente">Presidente</option>
@@ -240,10 +297,10 @@
             <div class="field">
               <label>Papel na Quadrilha *</label>
               <select id="compPapel" required>
-                <option value="Cavalheiro">Cavalheiro</option>
                 <option value="Dama">Dama</option>
-                <option value="Produção">Produção</option>
+                <option value="Cavalheiro">Cavalheiro</option>
                 <option value="Teatro">Teatro</option>
+                <option value="Produção">Produção</option>
                 <option value="Coordenação">Coordenação</option>
                 <option value="Diretoria">Diretoria</option>
                 <option value="Presidente">Presidente</option>
@@ -467,6 +524,98 @@
       deferredPrompt: null
     };
     let CONFIRM_RESOLVER = null;
+
+    const ORDEM_PAPEIS = [
+      'Dama',
+      'Cavalheiro',
+      'Teatro',
+      'Produção',
+      'Coordenação',
+      'Diretoria'
+    ];
+
+    const ESTILO_PAPEL = {
+      Cavalheiro: {
+        label: 'Cavalheiros',
+        cardClass: 'role-card-cavalheiro',
+        headerBg: '#DBEAFE',
+        headerColor: '#1E3A8A'
+      },
+      Dama: {
+        label: 'Damas',
+        cardClass: 'role-card-dama',
+        headerBg: '#FCE7F3',
+        headerColor: '#9D174D'
+      },
+      Coordenação: {
+        label: 'Coordenação',
+        cardClass: 'role-card-coordenacao',
+        headerBg: '#DCFCE7',
+        headerColor: '#14532D'
+      },
+      Produção: {
+        label: 'Produção',
+        cardClass: 'role-card-producao',
+        headerBg: '#18181B',
+        headerColor: '#FAFAFA'
+      },
+      Teatro: {
+        label: 'Teatro',
+        cardClass: 'role-card-teatro',
+        headerBg: '#FEF9C3',
+        headerColor: '#854D0E'
+      },
+      Diretoria: {
+        label: 'Diretoria',
+        cardClass: 'role-card-diretoria',
+        headerBg: '#FEF3C7',
+        headerColor: '#78350F'
+      }
+    };
+
+    function getPapelStyle(papel) {
+      return ESTILO_PAPEL[papel] || {
+        label: papel || 'Outros',
+        cardClass: '',
+        headerBg: '#F5F5F4',
+        headerColor: '#1A1614'
+      };
+    }
+
+    function ordenarAlfabetico(a, b) {
+      const nomeA = String((a && (a.NomeCompleto || a.Apelido)) || '').trim();
+      const nomeB = String((b && (b.NomeCompleto || b.Apelido)) || '').trim();
+      return nomeA.localeCompare(nomeB, 'pt-BR', { sensitivity: 'base' });
+    }
+
+    function agruparPorPapelEmOrdem(lista) {
+      const ordenados = [...(lista || [])].sort(ordenarAlfabetico);
+      const grupos = [];
+      const usados = new Set();
+
+      ORDEM_PAPEIS.forEach(papel => {
+        const itens = ordenados.filter(c => String(c.Papel || '') === papel);
+        if (itens.length > 0) {
+          usados.add(papel);
+          grupos.push({ papel, itens });
+        }
+      });
+
+      const outrosPapeis = Array.from(new Set(
+        ordenados
+          .map(c => String(c.Papel || 'Outros'))
+          .filter(p => !usados.has(p))
+      )).sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }));
+
+      outrosPapeis.forEach(papel => {
+        const itens = ordenados.filter(c => String(c.Papel || 'Outros') === papel);
+        if (itens.length > 0) {
+          grupos.push({ papel, itens });
+        }
+      });
+
+      return grupos;
+    }
 
     function limparCpfJs(v) {
       return String(v || '').replace(/\D/g, '');
@@ -729,15 +878,31 @@
         return;
       }
 
-      listaEl.innerHTML = presentes.map(c => {
-        const reg = registrosEnsaio.find(f => String(f.ID_Componente) === String(c.ID) && String(f.StatusPresenca) === 'Presente');
-        const metodo = reg && reg.MetodoCheckin ? ` • via ${reg.MetodoCheckin}` : '';
-        return `<div style="display:flex; justify-content:space-between; align-items:center; padding:10px; border-bottom:1px solid #E7E5E4; gap:8px; flex-wrap:wrap;">
-          <div>
-            <strong>${c.NomeCompleto}</strong> ${c.Apelido ? '(' + c.Apelido + ')' : ''}
-            <div style="font-size:0.76rem; color:#57534E;">${c.Papel} • Mapa: <strong>${c.PosicaoMapa || '—'}</strong>${metodo}</div>
+      const grupos = agruparPorPapelEmOrdem(presentes);
+      listaEl.innerHTML = grupos.map(grp => {
+        const estilo = getPapelStyle(grp.papel);
+        const linhasHtml = grp.itens.map(c => {
+          const reg = registrosEnsaio.find(f => String(f.ID_Componente) === String(c.ID) && String(f.StatusPresenca) === 'Presente');
+          const metodo = reg && reg.MetodoCheckin ? ` • via ${reg.MetodoCheckin}` : '';
+          const foto = c.FotoThumb || './logo-512.png';
+          return `<div class="${estilo.cardClass}" style="display:flex; justify-content:space-between; align-items:center; padding:10px; border-radius:10px; margin-bottom:8px; gap:8px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <img src="${foto}" onerror="this.src='./logo-512.png'" alt="${c.NomeCompleto}" style="width:42px; height:42px; border-radius:9px; object-fit:cover; border:2px solid #2B211B; background:#F5F5F4; flex-shrink:0;">
+              <div>
+                <strong>${c.NomeCompleto}</strong> ${c.Apelido ? '(' + c.Apelido + ')' : ''}
+                <div class="role-muted" style="font-size:0.76rem;">${c.Papel} • Mapa: <strong>${c.PosicaoMapa || '—'}</strong>${metodo}</div>
+              </div>
+            </div>
+            <span class="badge st-Ativo">Presente</span>
+          </div>`;
+        }).join('');
+
+        return `<div class="role-group-block">
+          <div class="role-group-title" style="background:${estilo.headerBg}; color:${estilo.headerColor};">
+            <span>${estilo.label}</span>
+            <span>${grp.itens.length}</span>
           </div>
-          <span class="badge st-Ativo">Presente</span>
+          ${linhasHtml}
         </div>`;
       }).join('');
     }
@@ -959,23 +1124,40 @@
         return;
       }
 
-      document.getElementById('listaChamadaManual').innerHTML = lista.map(c => {
-        const foto = c.FotoThumb || './logo-512.png';
-        return `<div id="chamada-item-${c.ID}" style="display:flex; justify-content:space-between; align-items:center; padding:10px; border-bottom:1px solid #E7E5E4; gap:10px; flex-wrap:wrap;">
-          <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
-            <img src="${foto}" onerror="this.src='./logo-512.png'" alt="${c.NomeCompleto}" style="width:46px; height:46px; border-radius:10px; object-fit:cover; border:2px solid #2B211B; background:#F5F5F4; flex-shrink:0;">
-            <div style="min-width:0;">
-              <strong>${c.NomeCompleto}</strong> ${c.Apelido ? '(' + c.Apelido + ')' : ''}
-              <div style="font-size:0.76rem; color:#57534E;">${c.Papel} • Mapa: <strong>${c.PosicaoMapa || '—'}</strong> • Faltas s/ just.: <strong>${c.FaltasInjustificadas}/3</strong></div>
+      if (lista.length === 0) {
+        document.getElementById('listaChamadaManual').innerHTML = '<p style="font-size:0.85rem; color:#57534E;">Nenhum componente pendente encontrado com esse filtro.</p>';
+        return;
+      }
+
+      const grupos = agruparPorPapelEmOrdem(lista);
+      document.getElementById('listaChamadaManual').innerHTML = grupos.map(grp => {
+        const estilo = getPapelStyle(grp.papel);
+        const itensHtml = grp.itens.map(c => {
+          const foto = c.FotoThumb || './logo-512.png';
+          return `<div id="chamada-item-${c.ID}" class="${estilo.cardClass}" style="display:flex; justify-content:space-between; align-items:center; padding:10px; border-radius:10px; margin-bottom:8px; gap:10px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
+              <img src="${foto}" onerror="this.src='./logo-512.png'" alt="${c.NomeCompleto}" style="width:46px; height:46px; border-radius:10px; object-fit:cover; border:2px solid #2B211B; background:#F5F5F4; flex-shrink:0;">
+              <div style="min-width:0;">
+                <strong>${c.NomeCompleto}</strong> ${c.Apelido ? '(' + c.Apelido + ')' : ''}
+                <div class="role-muted" style="font-size:0.76rem;">${c.Papel} • Mapa: <strong>${c.PosicaoMapa || '—'}</strong> • Faltas s/ just.: <strong>${c.FaltasInjustificadas}/3</strong></div>
+              </div>
             </div>
+            <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+              <span class="badge">Pendente</span>
+              <button type="button" class="btn btn-blue btn-sm" onclick="marcarPresenteManual('${c.ID}')">✓ Presente</button>
+              <button type="button" class="btn btn-light btn-sm" onclick="abrirModalFalta('${c.ID}', '${c.NomeCompleto.replace(/'/g, '')}')">✕ Falta</button>
+            </div>
+          </div>`;
+        }).join('');
+
+        return `<div class="role-group-block">
+          <div class="role-group-title" style="background:${estilo.headerBg}; color:${estilo.headerColor};">
+            <span>${estilo.label}</span>
+            <span>${grp.itens.length}</span>
           </div>
-          <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-            <span class="badge">Pendente</span>
-            <button type="button" class="btn btn-blue btn-sm" onclick="marcarPresenteManual('${c.ID}')">✓ Presente</button>
-            <button type="button" class="btn btn-light btn-sm" onclick="abrirModalFalta('${c.ID}', '${c.NomeCompleto.replace(/'/g, '')}')">✕ Falta</button>
-          </div>
+          ${itensHtml}
         </div>`;
-      }).join('') || '<p style="font-size:0.85rem; color:#57534E;">Nenhum componente pendente encontrado com esse filtro.</p>';
+      }).join('');
     }
 
     async function marcarPresenteManual(compId) {
@@ -1047,34 +1229,51 @@
                (txtDigitos && limparCpfJs(c.CPF).includes(txtDigitos));
       });
 
-      document.getElementById('gridComponentes').innerHTML = list.map(c => {
-        const cpfLimpo = limparCpfJs(c.CPF);
-        const paramAcesso = cpfLimpo ? `cpf=${encodeURIComponent(cpfLimpo)}` : `token=${encodeURIComponent(c.Token)}`;
-        const linkCard = `${cardBase}?${paramAcesso}`;
-        const cpfTexto = cpfLimpo ? formatarCpfDisplay(cpfLimpo) : 'Não cadastrado';
-        const foto = c.FotoThumb || './logo-512.png';
-        const idadeExib = obterIdadeParaExibicao(c);
-        return `<div class="kpi-box" style="display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
-          <div style="display:flex; gap:10px; align-items:center;">
-            <img src="${foto}" onerror="this.src='./logo-512.png'" style="width:62px; height:62px; border-radius:12px; object-fit:cover; border:2px solid #2B211B; background:#F5F5F4;">
-            <div>
-              <div style="font-weight:900; font-size:0.95rem;">${c.NomeCompleto}</div>
-              <div style="font-size:0.78rem; color:#57534E;">${c.Apelido ? '"' + c.Apelido + '" • ' : ''}${c.Papel} • ${idadeExib} anos</div>
-              <div style="font-size:0.75rem;">Mapa: <strong>${c.PosicaoMapa || 'A definir'}</strong> • ${c.Zona} (${c.Bairro || '—'})</div>
-              <div style="font-size:0.72rem; color:${cpfLimpo ? '#1B3B96' : '#DC2626'}; font-weight:800;">CPF: ${cpfTexto}</div>
+      if (list.length === 0) {
+        document.getElementById('gridComponentes').innerHTML = '<p>Nenhum componente cadastrado ainda.</p>';
+        return;
+      }
+
+      const grupos = agruparPorPapelEmOrdem(list);
+      document.getElementById('gridComponentes').innerHTML = grupos.map(grp => {
+        const estilo = getPapelStyle(grp.papel);
+        const cardsHtml = grp.itens.map(c => {
+          const cpfLimpo = limparCpfJs(c.CPF);
+          const paramAcesso = cpfLimpo ? `cpf=${encodeURIComponent(cpfLimpo)}` : `token=${encodeURIComponent(c.Token)}`;
+          const linkCard = `${cardBase}?${paramAcesso}`;
+          const cpfTexto = cpfLimpo ? formatarCpfDisplay(cpfLimpo) : 'Não cadastrado';
+          const foto = c.FotoThumb || './logo-512.png';
+          const idadeExib = obterIdadeParaExibicao(c);
+          return `<div class="kpi-box ${estilo.cardClass}" style="display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
+            <div style="display:flex; gap:10px; align-items:center;">
+              <img src="${foto}" onerror="this.src='./logo-512.png'" style="width:62px; height:62px; border-radius:12px; object-fit:cover; border:2px solid #2B211B; background:#F5F5F4; flex-shrink:0;">
+              <div>
+                <div style="font-weight:900; font-size:0.95rem;">${c.NomeCompleto}</div>
+                <div class="role-muted" style="font-size:0.78rem;">${c.Apelido ? '"' + c.Apelido + '" • ' : ''}${c.Papel} • ${idadeExib} anos</div>
+                <div style="font-size:0.75rem;">Mapa: <strong>${c.PosicaoMapa || 'A definir'}</strong> • ${c.Zona} (${c.Bairro || '—'})</div>
+                <div class="role-muted" style="font-size:0.72rem; font-weight:800;">CPF: ${cpfTexto}</div>
+              </div>
             </div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="badge st-${c.Status}">${c.Status}</span>
+              <span style="font-size:0.76rem; font-weight:700;">Faltas s/ just.: ${c.FaltasInjustificadas}/3</span>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-light btn-sm" onclick="abrirModalComponentePorId('${c.ID}')">✏️ Editar</button>
+              <a class="btn btn-blue btn-sm" href="${linkCard}" target="_blank">🪪 Carteirinha</a>
+              <button type="button" class="btn btn-danger btn-sm" onclick="confirmarExclusaoComponente('${c.ID}', '${c.NomeCompleto.replace(/'/g, '')}')">🗑️ Excluir</button>
+            </div>
+          </div>`;
+        }).join('');
+
+        return `<div class="role-group-block">
+          <div class="role-group-title" style="background:${estilo.headerBg}; color:${estilo.headerColor};">
+            <span>${estilo.label}</span>
+            <span>${grp.itens.length}</span>
           </div>
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span class="badge st-${c.Status}">${c.Status}</span>
-            <span style="font-size:0.76rem; font-weight:700;">Faltas s/ just.: ${c.FaltasInjustificadas}/3</span>
-          </div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-light btn-sm" onclick="abrirModalComponentePorId('${c.ID}')">✏️ Editar</button>
-            <a class="btn btn-blue btn-sm" href="${linkCard}" target="_blank">🪪 Carteirinha</a>
-            <button type="button" class="btn btn-danger btn-sm" onclick="confirmarExclusaoComponente('${c.ID}', '${c.NomeCompleto.replace(/'/g, '')}')">🗑️ Excluir</button>
-          </div>
+          <div class="form-grid">${cardsHtml}</div>
         </div>`;
-      }).join('') || '<p>Nenhum componente cadastrado ainda.</p>';
+      }).join('');
     }
 
     function abrirModalComponentePorId(id) {
@@ -1243,11 +1442,11 @@
       selCav.innerHTML = '<option value="">— Vazio —</option>';
       selDama.innerHTML = '<option value="">— Vazio —</option>';
 
-      STATE.componentes.filter(c => c.Papel === 'Cavalheiro').forEach(c => {
+      STATE.componentes.filter(c => c.Papel === 'Cavalheiro').sort(ordenarAlfabetico).forEach(c => {
         const lbl = (c.Apelido || c.NomeCompleto) + (c.PosicaoMapa ? ` (${c.PosicaoMapa})` : '');
         selCav.innerHTML += `<option value="${c.ID}" ${String(cell.ID_Cavalheiro) === String(c.ID) ? 'selected' : ''}>${lbl}</option>`;
       });
-      STATE.componentes.filter(c => c.Papel === 'Dama').forEach(c => {
+      STATE.componentes.filter(c => c.Papel === 'Dama').sort(ordenarAlfabetico).forEach(c => {
         const lbl = (c.Apelido || c.NomeCompleto) + (c.PosicaoMapa ? ` (${c.PosicaoMapa})` : '');
         selDama.innerHTML += `<option value="${c.ID}" ${String(cell.ID_Dama) === String(c.ID) ? 'selected' : ''}>${lbl}</option>`;
       });
@@ -1274,26 +1473,42 @@
 
     function renderDisciplina() {
       const criticos = STATE.componentes
-        .filter(c => Number(c.FaltasInjustificadas) >= 1 || c.Status !== 'Ativo')
-        .sort((a, b) => Number(b.FaltasInjustificadas) - Number(a.FaltasInjustificadas));
+        .filter(c => Number(c.FaltasInjustificadas) >= 1 || c.Status !== 'Ativo');
 
-      document.getElementById('listaDisciplina').innerHTML = criticos.map(c => {
-        const limite = Number(c.FaltasInjustificadas) >= 3;
-        const bloqueado = c.Status === 'Bloqueado' || c.Status === 'Suspenso';
-        const btnAcao = bloqueado
-          ? `<button type="button" class="btn btn-blue btn-sm" onclick="abrirModalDisciplina('${c.ID}', 'DESBLOQUEAR')">🔓 Desbloquear</button>`
-          : `<button type="button" class="btn btn-primary btn-sm" onclick="abrirModalDisciplina('${c.ID}', 'APLICAR')">⚖️ Aplicar Medida</button>`;
-        return `<div style="padding:12px; border:2px solid ${limite ? '#DC2626' : '#E5E7EB'}; background:${limite ? '#FEF2F2' : '#FFF'}; border-radius:12px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <div>
-            <strong>${c.NomeCompleto}</strong> <span class="badge st-${c.Status}">${c.Status}</span>
-            <div style="font-size:0.8rem; margin-top:3px;">
-              Faltas sem justificativa: <strong style="color:#B91C1C;">${c.FaltasInjustificadas} / 3</strong>
-              ${Number(c.TaxaPendente) > 0 ? ` • Taxa pendente: <strong>R$ ${Number(c.TaxaPendente).toFixed(2)}</strong>` : ''}
+      if (criticos.length === 0) {
+        document.getElementById('listaDisciplina').innerHTML = '<p>Nenhuma pendência disciplinar no momento.</p>';
+        return;
+      }
+
+      const grupos = agruparPorPapelEmOrdem(criticos);
+      document.getElementById('listaDisciplina').innerHTML = grupos.map(grp => {
+        const estilo = getPapelStyle(grp.papel);
+        const itensHtml = grp.itens.map(c => {
+          const limite = Number(c.FaltasInjustificadas) >= 3;
+          const bloqueado = c.Status === 'Bloqueado' || c.Status === 'Suspenso';
+          const btnAcao = bloqueado
+            ? `<button type="button" class="btn btn-blue btn-sm" onclick="abrirModalDisciplina('${c.ID}', 'DESBLOQUEAR')">🔓 Desbloquear</button>`
+            : `<button type="button" class="btn btn-primary btn-sm" onclick="abrirModalDisciplina('${c.ID}', 'APLICAR')">⚖️ Aplicar Medida</button>`;
+          return `<div class="${estilo.cardClass}" style="padding:12px; border-radius:12px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; ${limite ? 'outline:2px solid #DC2626;' : ''}">
+            <div>
+              <strong>${c.NomeCompleto}</strong> <span class="badge st-${c.Status}">${c.Status}</span>
+              <div class="role-muted" style="font-size:0.8rem; margin-top:3px;">
+                ${c.Papel} • Faltas sem justificativa: <strong style="color:#B91C1C;">${c.FaltasInjustificadas} / 3</strong>
+                ${Number(c.TaxaPendente) > 0 ? ` • Taxa pendente: <strong>R$ ${Number(c.TaxaPendente).toFixed(2)}</strong>` : ''}
+              </div>
             </div>
+            <div>${btnAcao}</div>
+          </div>`;
+        }).join('');
+
+        return `<div class="role-group-block">
+          <div class="role-group-title" style="background:${estilo.headerBg}; color:${estilo.headerColor};">
+            <span>${estilo.label}</span>
+            <span>${grp.itens.length}</span>
           </div>
-          <div>${btnAcao}</div>
+          ${itensHtml}
         </div>`;
-      }).join('') || '<p>Nenhuma pendência disciplinar no momento.</p>';
+      }).join('');
     }
 
     function abrirModalDisciplina(compId, modo) {
