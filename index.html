@@ -960,12 +960,16 @@
       }
 
       document.getElementById('listaChamadaManual').innerHTML = lista.map(c => {
-        return `<div id="chamada-item-${c.ID}" style="display:flex; justify-content:space-between; align-items:center; padding:10px; border-bottom:1px solid #E7E5E4; gap:8px; flex-wrap:wrap;">
-          <div>
-            <strong>${c.NomeCompleto}</strong> ${c.Apelido ? '(' + c.Apelido + ')' : ''}
-            <div style="font-size:0.76rem; color:#57534E;">${c.Papel} • Mapa: <strong>${c.PosicaoMapa || '—'}</strong> • Faltas s/ just.: <strong>${c.FaltasInjustificadas}/3</strong></div>
+        const foto = c.FotoThumb || './logo-512.png';
+        return `<div id="chamada-item-${c.ID}" style="display:flex; justify-content:space-between; align-items:center; padding:10px; border-bottom:1px solid #E7E5E4; gap:10px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
+            <img src="${foto}" onerror="this.src='./logo-512.png'" alt="${c.NomeCompleto}" style="width:46px; height:46px; border-radius:10px; object-fit:cover; border:2px solid #2B211B; background:#F5F5F4; flex-shrink:0;">
+            <div style="min-width:0;">
+              <strong>${c.NomeCompleto}</strong> ${c.Apelido ? '(' + c.Apelido + ')' : ''}
+              <div style="font-size:0.76rem; color:#57534E;">${c.Papel} • Mapa: <strong>${c.PosicaoMapa || '—'}</strong> • Faltas s/ just.: <strong>${c.FaltasInjustificadas}/3</strong></div>
+            </div>
           </div>
-          <div style="display:flex; align-items:center; gap:6px;">
+          <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
             <span class="badge">Pendente</span>
             <button type="button" class="btn btn-blue btn-sm" onclick="marcarPresenteManual('${c.ID}')">✓ Presente</button>
             <button type="button" class="btn btn-light btn-sm" onclick="abrirModalFalta('${c.ID}', '${c.NomeCompleto.replace(/'/g, '')}')">✕ Falta</button>
