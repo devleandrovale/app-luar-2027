@@ -30,10 +30,51 @@
     }
     .tab-switch button { flex: 1; }
 
-    .install-banner {
+    .install-screen {
       max-width: 410px;
-      margin: 12px auto 0;
+      margin: 18px auto 0;
       padding: 0 12px;
+    }
+    .install-card {
+      background: #FFFDF9;
+      border: 2.5px solid #1B3B96;
+      border-radius: 18px;
+      padding: 20px 16px;
+      text-align: center;
+      box-shadow: 0 10px 24px rgba(43, 33, 27, 0.12);
+    }
+    .install-logo {
+      width: 78px;
+      height: 78px;
+      object-fit: contain;
+      margin: 0 auto 10px;
+      display: block;
+    }
+    .install-title {
+      margin: 0 0 6px;
+      font-size: 1.08rem;
+      font-weight: 900;
+      color: #1B3B96;
+    }
+    .install-desc {
+      margin: 0 0 14px;
+      font-size: 0.84rem;
+      color: #44403C;
+      line-height: 1.4;
+    }
+    .install-steps {
+      text-align: left;
+      background: #F7EFE1;
+      border: 1.5px solid #E5D5B7;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-size: 0.78rem;
+      color: #2B211B;
+      line-height: 1.45;
+    }
+    .install-steps div + div {
+      margin-top: 6px;
     }
 
     .id-card-wrapper {
@@ -197,64 +238,84 @@
 <body>
   <div class="bunting-strip"></div>
 
-  <div id="boxInstalarAppComp" class="install-banner">
-    <button id="btnInstallCard" type="button" class="btn btn-gold" style="width:100%;" onclick="instalarAppComponente()">📲 Instalar App Componente</button>
+  <!-- Tela inicial quando aberto no navegador: prioriza a instalação antes do acesso com CPF -->
+  <div id="boxInstalarAppComp" class="install-screen">
+    <div class="install-card">
+      <img src="./icone-app.png" onerror="this.src='./logo-512.png'" alt="Luar 2027" class="install-logo">
+      <h2 class="install-title">Instale o App Luar 2027</h2>
+      <p class="install-desc">
+        Primeiro instale o aplicativo na tela inicial do seu celular. Depois, abra o app instalado e entre com o seu <strong>CPF</strong> para ver sua carteirinha.
+      </p>
+      <button id="btnInstallCard" type="button" class="btn btn-gold" style="width:100%; min-height:44px; font-weight:900;" onclick="instalarAppComponente()">
+        📲 Instalar App Componente
+      </button>
+      <div class="install-steps" style="margin-top:14px;">
+        <div><strong>🤖 Android (Chrome / Edge):</strong> toque em <em>Instalar App Componente</em> acima ou no menu <strong>⋮</strong> → <strong>Instalar aplicativo</strong>.</div>
+        <div><strong>🍎 iPhone (Safari):</strong> toque em <strong>Compartilhar</strong> (ícone de enviar/quadrado com seta) → <strong>Adicionar à Tela de Início</strong>.</div>
+      </div>
+      <button type="button" class="btn btn-light btn-sm" style="width:100%;" onclick="continuarSemInstalar()">
+        Já instalei / Continuar no navegador
+      </button>
+    </div>
   </div>
 
-  <div class="tab-switch">
-    <button id="btnViewCard" type="button" class="btn btn-primary" onclick="trocarVisao('card')">🪪 Carteirinha Virtual</button>
-    <button id="btnViewFreq" type="button" class="btn btn-light" onclick="trocarVisao('freq')">📅 Frequência Mensal</button>
-  </div>
+  <!-- Conteúdo principal do app (exibido no app instalado ou após o usuário optar por continuar) -->
+  <div id="appPrincipalComponente" class="hidden">
+    <div class="tab-switch">
+      <button id="btnViewCard" type="button" class="btn btn-primary" onclick="trocarVisao('card')">🪪 Carteirinha Virtual</button>
+      <button id="btnViewFreq" type="button" class="btn btn-light" onclick="trocarVisao('freq')">📅 Frequência Mensal</button>
+    </div>
 
-  <div id="viewCard" class="id-card-wrapper">
-    <div id="carteirinhaCapture" class="luar-card">
-      <img id="cardMolduraImg" class="luar-moldura-img" alt="" onload="this.style.display='block'" onerror="this.style.display='none'">
-      <img id="cLogoAssociacao" class="association-logo" src="./logo-associacao.png" alt="Logo da Associação" onload="this.style.display='block'" onerror="this.style.display='none'">
-      <div class="card-motto">Cultura viva no coração de quem ama o São João</div>
+    <div id="viewCard" class="id-card-wrapper">
+      <div id="carteirinhaCapture" class="luar-card">
+        <img id="cardMolduraImg" class="luar-moldura-img" alt="" onload="this.style.display='block'" onerror="this.style.display='none'">
+        <img id="cLogoAssociacao" class="association-logo" src="./logo-associacao.png" alt="Logo da Associação" onload="this.style.display='block'" onerror="this.style.display='none'">
+        <div class="card-motto">Cultura viva no coração de quem ama o São João</div>
 
-      <div class="card-center-zone">
-        <div class="card-temporada" id="cTemporada">Temporada 2027</div>
-        <img id="cFoto" class="avatar-frame" src="./icone-app.png" onerror="this.src='./icone-app.png'" alt="Foto do Componente">
-        <div class="card-nome" id="cNome">Informe seu CPF</div>
-        <div class="card-meta" id="cPapelPosicao">LUAR DO SÃO JOÃO 2027</div>
-        <div class="qr-box">
-          <div id="qrcodeContainer"></div>
+        <div class="card-center-zone">
+          <div class="card-temporada" id="cTemporada">Temporada 2027</div>
+          <img id="cFoto" class="avatar-frame" src="./icone-app.png" onerror="this.src='./icone-app.png'" alt="Foto do Componente">
+          <div class="card-nome" id="cNome">Informe seu CPF</div>
+          <div class="card-meta" id="cPapelPosicao">LUAR DO SÃO JOÃO 2027</div>
+          <div class="qr-box">
+            <div id="qrcodeContainer"></div>
+          </div>
+          <div class="qr-caption">LUAR 2027<br>QR Code de Acesso aos Ensaios</div>
         </div>
-        <div class="qr-caption">LUAR 2027<br>QR Code de Acesso aos Ensaios</div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <label class="btn btn-purple btn-sm" style="width:100%; cursor:pointer;">
+          🖼️ Trocar Foto da Galeria
+          <input type="file" id="inputTrocarFotoGaleria" accept="image/*" style="display:none;" onchange="trocarFotoGaleria(this)">
+        </label>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <button type="button" class="btn btn-blue" style="flex:1;" onclick="baixarCarteirinhaPNG()">📥 Baixar Carteirinha (PNG HD)</button>
+        <button type="button" class="btn btn-gold" style="flex:1;" onclick="baixarCarteirinhaPDF()">📄 Salvar PDF</button>
       </div>
     </div>
 
-    <div style="margin-top:12px;">
-      <label class="btn btn-purple btn-sm" style="width:100%; cursor:pointer;">
-        🖼️ Trocar Foto da Galeria
-        <input type="file" id="inputTrocarFotoGaleria" accept="image/*" style="display:none;" onchange="trocarFotoGaleria(this)">
-      </label>
-    </div>
+    <div id="viewFreq" class="id-card-wrapper hidden">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">📊 Minha Frequência Mensal</h3>
+        </div>
+        <div class="field" style="margin-bottom:12px;">
+          <label>Filtrar por Mês</label>
+          <input type="month" id="filtroMesComp" onchange="renderFrequenciaComponente()">
+        </div>
 
-    <div style="display:flex; gap:8px; margin-top:8px;">
-      <button type="button" class="btn btn-blue" style="flex:1;" onclick="baixarCarteirinhaPNG()">📥 Baixar Carteirinha (PNG HD)</button>
-      <button type="button" class="btn btn-gold" style="flex:1;" onclick="baixarCarteirinhaPDF()">📄 Salvar PDF</button>
-    </div>
-  </div>
+        <div class="kpi-grid" style="grid-template-columns:repeat(2,1fr);">
+          <div class="kpi-box"><div class="kpi-val" style="color:#15803D;" id="mPres">0</div><div class="kpi-lbl">Presenças</div></div>
+          <div class="kpi-box"><div class="kpi-val" style="color:#1B3B96;" id="mPerc">0%</div><div class="kpi-lbl">Frequência</div></div>
+          <div class="kpi-box"><div class="kpi-val" style="color:#D97706;" id="mJust">0</div><div class="kpi-lbl">Faltas Justif.</div></div>
+          <div class="kpi-box"><div class="kpi-val" style="color:#DC2626;" id="mInjust">0</div><div class="kpi-lbl">Sem Justificativa</div></div>
+        </div>
 
-  <div id="viewFreq" class="id-card-wrapper hidden">
-    <div class="card">
-      <div class="card-header">
-        <h3 class="card-title">📊 Minha Frequência Mensal</h3>
+        <div id="listaHistoricoEnsaios"></div>
       </div>
-      <div class="field" style="margin-bottom:12px;">
-        <label>Filtrar por Mês</label>
-        <input type="month" id="filtroMesComp" onchange="renderFrequenciaComponente()">
-      </div>
-
-      <div class="kpi-grid" style="grid-template-columns:repeat(2,1fr);">
-        <div class="kpi-box"><div class="kpi-val" style="color:#15803D;" id="mPres">0</div><div class="kpi-lbl">Presenças</div></div>
-        <div class="kpi-box"><div class="kpi-val" style="color:#1B3B96;" id="mPerc">0%</div><div class="kpi-lbl">Frequência</div></div>
-        <div class="kpi-box"><div class="kpi-val" style="color:#D97706;" id="mJust">0</div><div class="kpi-lbl">Faltas Justif.</div></div>
-        <div class="kpi-box"><div class="kpi-val" style="color:#DC2626;" id="mInjust">0</div><div class="kpi-lbl">Sem Justificativa</div></div>
-      </div>
-
-      <div id="listaHistoricoEnsaios"></div>
     </div>
   </div>
 
@@ -298,6 +359,7 @@
     const STORAGE_KEY_MOLDURA = 'luar2027_moldura_cache';
     let DATA_COMP = null;
     let deferredInstallCard = null;
+    let bypassInstallGate = false;
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
@@ -306,13 +368,32 @@
     }
 
     function isStandaloneApp() {
-      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      return window.matchMedia('(display-mode: standalone)').matches ||
+             window.matchMedia('(display-mode: fullscreen)').matches ||
+             window.navigator.standalone === true;
     }
 
     function atualizarEstadoBotaoInstalacao() {
-      const box = document.getElementById('boxInstalarAppComp');
-      if (!box) return;
-      box.classList.toggle('hidden', isStandaloneApp());
+      const boxInstall = document.getElementById('boxInstalarAppComp');
+      const boxApp = document.getElementById('appPrincipalComponente');
+      const modalCpf = document.getElementById('modalVincularCpf');
+      if (!boxInstall || !boxApp) return;
+
+      const instalado = isStandaloneApp() || bypassInstallGate;
+      boxInstall.classList.toggle('hidden', instalado);
+      boxApp.classList.toggle('hidden', !instalado);
+
+      if (!instalado && modalCpf) {
+        modalCpf.classList.remove('open');
+      } else if (instalado && !obterCpfTravado() && modalCpf) {
+        modalCpf.classList.add('open');
+      }
+    }
+
+    function continuarSemInstalar() {
+      bypassInstallGate = true;
+      atualizarEstadoBotaoInstalacao();
+      carregarPerfilComponente();
     }
 
     function limparDigitos(v) {
@@ -348,12 +429,13 @@
         return;
       }
 
-      if (window.matchMedia('(display-mode: browser)').matches) {
-        mostrarAvisoCard(
-          'Toque no menu do navegador (⋮ ou Compartilhar) e escolha "Instalar aplicativo" ou "Adicionar à tela inicial" para instalar o App do Componente.',
-          'Instalar App Componente'
-        );
-      }
+      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      mostrarAvisoCard(
+        isIos
+          ? 'No iPhone/iPad (Safari), toque no botão "Compartilhar" na barra inferior e depois em "Adicionar à Tela de Início".'
+          : 'Se a janela de instalação não abrir automaticamente, toque no menu do navegador (⋮) e escolha "Instalar aplicativo" ou "Adicionar à tela inicial".',
+        'Como Instalar'
+      );
     }
 
     function aplicarMolduraSegura(uri) {
@@ -451,6 +533,11 @@
     }
 
     async function carregarPerfilComponente(cpfInicial, deveTravar) {
+      if (!isStandaloneApp() && !bypassInstallGate) {
+        atualizarEstadoBotaoInstalacao();
+        return;
+      }
+
       const chave = cpfInicial !== undefined ? cpfInicial : obterCpfTravado();
       const cardBaseUrl = window.location.origin + window.location.pathname;
 
@@ -546,6 +633,10 @@
     document.addEventListener('DOMContentLoaded', function() {
       document.getElementById('filtroMesComp').value = new Date().toISOString().slice(0, 7);
       atualizarEstadoBotaoInstalacao();
+
+      if (!isStandaloneApp() && !bypassInstallGate) {
+        return;
+      }
 
       try {
         const molduraCache = localStorage.getItem(STORAGE_KEY_MOLDURA);
