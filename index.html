@@ -1004,9 +1004,22 @@
       return STATE.componentes.find(c => String(c.ID || '').trim() === alvo) || null;
     }
 
-    function buscarRegistroFrequencia(regId) {
-      const alvo = String(regId || '').trim();
-      return STATE.frequencia.find(f => String(f.ID_Registro || f.ID || '').trim() === alvo) || null;
+    function getChaveRegistroFreq(f, idx) {
+      const idDir = String((f && (f.ID_Registro || f.ID)) || '').trim();
+      if (idDir) return idDir;
+      return `${String((f && f.ID_Ensaio) || '')}::${String((f && f.ID_Componente) || '')}::${idx}`;
+    }
+
+    function buscarRegistroFrequencia(regChave) {
+      const alvo = String(regChave || '').trim();
+      if (!alvo) return null;
+      for (let i = 0; i < STATE.frequencia.length; i++) {
+        const f = STATE.frequencia[i];
+        if (String(f.ID_Registro || f.ID || '').trim() === alvo || getChaveRegistroFreq(f, i) === alvo) {
+          return f;
+        }
+      }
+      return null;
     }
 
     function obterTituloEnsaio(idEnsaio) {
@@ -1104,16 +1117,17 @@
       const silencioso = Boolean(opts && opts.silencioso);
       if (!silencioso) {
         document.getElementById('statusTopo').textContent = 'Sincronizando com a planilha...';
+        renderMapa();
       }
-      if (!silencioso) renderMapa();
       try {
-        const res = await apiGet('getCoordinatorBootstrap');
-        if (!res || !res.ok) throw new Error(res.error || 'Falha ao carregar dados da planilha.');
+        const res = await apiGet('getCoordinatorBootstrap', { _ts: Date.now() });
+        if (!res || !res.ok) throw new Error((res && res.error) || 'Falha ao carregar dados da planilha.');
         STATE.componentes = res.componentes || [];
         STATE.ensaios = res.ensaios || [];
-        STATE.frequencia = (res.frequencia || []).map(f => ({
+        STATE.frequencia = (res.frequencia || []).map((f, idx) => ({
           ...f,
-          ID_Registro: f.ID_Registro || f.ID || ''
+          ID_Registro: f.ID_Registro || f.ID || '',
+          _chaveReg: getChaveRegistroFreq(f, idx)
         }));
         STATE.mapa = res.mapa || [];
         STATE.configs = res.configs || {};
@@ -1394,8 +1408,10 @@
         STATE.frequencia[idx].StatusPresenca = statusPresenca;
         STATE.frequencia[idx].MetodoCheckin = metodo || STATE.frequencia[idx].MetodoCheckin || 'MANUAL';
       } else {
+        const novoId = 'FREQ-LOCAL-' + Date.now() + '-' + String(compId);
         STATE.frequencia.push({
-          ID_Registro: 'FREQ-LOCAL-' + Date.now() + '-' + String(compId),
+          ID_Registro: novoId,
+          _chaveReg: novoId,
           ID_Ensaio: idEnsaio,
           ID_Componente: compId,
           StatusPresenca: statusPresenca,
@@ -1590,14 +1606,38 @@
       document.getElementById('modalFalta').classList.add('open');
     }
 
-    function abrirModalEditarFaltaPorId(regId) {
-      const reg = buscarRegistroFrequencia(regId);
+    function abrirModalEditarFaltaPorId(regChave) {
+      const reg = buscarRegistroFrequencia(regChave);
       if (!reg) return abrirAvisoModal('Registro de falta não encontrado.', 'Atenção');
       abrirModalFalta(reg.ID_Componente, reg);
     }
 
-    async function confirmarExcluirFaltaPorId(regId) {
-      const reg = buscarRegistroFrequencia(regId);
+    async function zerarContadorFaltasComponente(compId) {
+      const comp = buscarComponenteExato(compId);
+      if (!comp) return;
+      const ok = await abrirConfirmModal({
+        titulo: 'Zerar Contador de Faltas',
+        mensagem: `Deseja zerar o contador de faltas sem justificativa de "${comp.NomeCompleto}" (atualmente ${comp.FaltasInjustificadas}/3)?`,
+        icone: '🔄',
+        tipo: 'info',
+        textoOk: 'Zerar Faltas',
+        classeOk: 'btn-blue'
+      });
+      if (!ok) return;
+
+      comp.FaltasInjustificadas = 0;
+      renderDisciplina();
+      atualizarKPIs();
+
+      await apiPost('saveComponente', {
+        ID: comp.ID,
+        FaltasInjustificadas: 0
+      });
+      await carregarDados();
+    }
+
+    async function confirmarExcluirFaltaPorId(regChave) {
+      const reg = buscarRegistroFrequencia(regChave);
       if (!reg) return abrirAvisoModal('Registro de falta não encontrado.', 'Atenção');
       const comp = buscarComponenteExato(reg.ID_Componente);
       const nomeComp = (comp && comp.NomeCompleto) || reg.ID_Componente;
@@ -1616,16 +1656,22 @@
       const idEnsaio = reg.ID_Ensaio;
       const chaveTrava = `${String(idEnsaio)}::${String(reg.ID_Componente)}`;
       STATE.lancamentosEmAndamento.add(chaveTrava);
-      STATE.frequencia = STATE.frequencia.filter(f => String(f.ID_Registro || f.ID) !== String(reg.ID_Registro || reg.ID));
+      const chaveAlvo = reg._chaveReg || String(reg.ID_Registro || reg.ID || '');
+      STATE.frequencia = STATE.frequencia.filter((f, idx) => getChaveRegistroFreq(f, idx) !== chaveAlvo);
+      if (comp && String(reg.StatusPresenca || '') === 'Falta Injustificada') {
+        comp.FaltasInjustificadas = Math.max(0, Number(comp.FaltasInjustificadas || 0) - 1);
+      }
       renderListaChamadaManual();
       renderAbaFrequencia();
       renderDisciplina();
+      atualizarKPIs();
 
       try {
         await apiPost('excluirFrequencia', {
-          idRegistro: reg.ID_Registro || reg.ID,
+          idRegistro: reg.ID_Registro || reg.ID || '',
           idEnsaio: idEnsaio,
-          idComponente: reg.ID_Componente
+          idComponente: reg.ID_Componente,
+          statusPresenca: reg.StatusPresenca
         });
         await carregarDados(idEnsaio);
       } finally {
@@ -1942,17 +1988,23 @@
 
     function renderDisciplina() {
       const faltasPorComp = {};
-      STATE.frequencia.forEach(f => {
+      STATE.frequencia.forEach((f, idx) => {
         const st = String(f.StatusPresenca || '');
         if (st === 'Falta Injustificada' || st === 'Falta Justificada') {
           const cid = String(f.ID_Componente);
           if (!faltasPorComp[cid]) faltasPorComp[cid] = [];
-          faltasPorComp[cid].push(f);
+          faltasPorComp[cid].push({
+            ...f,
+            _chaveReg: f._chaveReg || getChaveRegistroFreq(f, idx)
+          });
         }
       });
 
       const criticos = STATE.componentes
-        .filter(c => (faltasPorComp[String(c.ID)] && faltasPorComp[String(c.ID)].length > 0) || Number(c.FaltasInjustificadas) >= 1 || c.Status !== 'Ativo');
+        .filter(c => {
+          const regs = faltasPorComp[String(c.ID)] || [];
+          return regs.length > 0 || Number(c.FaltasInjustificadas) >= 1 || c.Status !== 'Ativo';
+        });
 
       if (criticos.length === 0) {
         document.getElementById('listaDisciplina').innerHTML = '<p>Nenhuma falta ou pendência disciplinar registrada no momento.</p>';
@@ -1970,18 +2022,23 @@
 
           const historicoHtml = regsFalta.length > 0
             ? `<div class="faltas-historico-lista">${regsFalta.map(r => {
-                const regId = String(r.ID_Registro || r.ID || '');
+                const regChave = r._chaveReg;
                 const ensLabel = obterTituloEnsaio(r.ID_Ensaio);
                 const detJust = r.TipoJustificativa ? ` • ${r.TipoJustificativa}` : '';
                 return `<div class="falta-registro-chip">
                   <span><strong>${r.StatusPresenca}</strong> — ${ensLabel}${detJust}</span>
                   <span style="display:inline-flex; gap:6px;">
-                    <button type="button" class="btn btn-light btn-sm" style="padding:3px 8px; min-height:28px; font-size:0.72rem;" data-reg-id="${regId}" onclick="abrirModalEditarFaltaPorId(this.dataset.regId)">✏️ Editar</button>
-                    <button type="button" class="btn btn-danger btn-sm" style="padding:3px 8px; min-height:28px; font-size:0.72rem;" data-reg-id="${regId}" onclick="confirmarExcluirFaltaPorId(this.dataset.regId)">🗑️ Excluir</button>
+                    <button type="button" class="btn btn-light btn-sm" style="padding:3px 8px; min-height:28px; font-size:0.72rem;" data-reg-id="${regChave}" onclick="abrirModalEditarFaltaPorId(this.dataset.regId)">✏️ Editar</button>
+                    <button type="button" class="btn btn-danger btn-sm" style="padding:3px 8px; min-height:28px; font-size:0.72rem;" data-reg-id="${regChave}" onclick="confirmarExcluirFaltaPorId(this.dataset.regId)">🗑️ Excluir</button>
                   </span>
                 </div>`;
               }).join('')}</div>`
-            : '';
+            : `<div class="faltas-historico-lista">
+                <div class="falta-registro-chip">
+                  <span>Sem linha de falta na frequência; contador acumulado na planilha está em <strong>${c.FaltasInjustificadas}</strong>.</span>
+                  <button type="button" class="btn btn-blue btn-sm" style="padding:3px 8px; min-height:28px; font-size:0.72rem;" data-comp-id="${c.ID}" onclick="zerarContadorFaltasComponente(this.dataset.compId)">🔄 Zerar Contador (0)</button>
+                </div>
+              </div>`;
 
           const btnAcao = bloqueado
             ? `<button type="button" class="btn btn-blue btn-sm" data-comp-id="${c.ID}" onclick="abrirModalDisciplina(this.dataset.compId, 'DESBLOQUEAR')">🔓 Desbloquear</button>`
