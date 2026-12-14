@@ -660,6 +660,7 @@
       </div>
       <div class="modal-body">
         <input type="hidden" id="faltaCompId">
+        <input type="hidden" id="faltaEnsaioId">
         <div class="field" style="margin-bottom:10px;">
           <label>Tipo de Falta</label>
           <select id="faltaTipoRegistro" onchange="toggleCamposJustificativa()">
@@ -681,7 +682,7 @@
         </div>
         <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
           <button type="button" class="btn btn-light" onclick="fecharModal('modalFalta')">Cancelar</button>
-          <button type="button" class="btn btn-primary" onclick="confirmarRegistroFalta()">Confirmar Falta</button>
+          <button type="button" id="btnConfirmarFalta" class="btn btn-primary" onclick="confirmarRegistroFalta()">Confirmar Falta</button>
         </div>
       </div>
     </div>
@@ -807,7 +808,8 @@
       configs: {},
       fotoTempBase64: '',
       qrScanner: null,
-      deferredPrompt: null
+      deferredPrompt: null,
+      lancamentosEmAndamento: new Set()
     };
     let CONFIRM_RESOLVER = null;
 
@@ -957,6 +959,11 @@
     function formatarMensagemPresenca(nomeComponente) {
       const nomeLimpo = String(nomeComponente || 'Componente').trim();
       return `Presença confirmada no ensaio para "${nomeLimpo}".`;
+    }
+
+    function buscarComponenteExato(compId) {
+      const alvo = String(compId || '').trim();
+      return STATE.componentes.find(c => String(c.ID || '').trim() === alvo) || null;
     }
 
     window.addEventListener('beforeinstallprompt', (e) => {
@@ -1317,7 +1324,7 @@
         STATE.frequencia[idx].MetodoCheckin = metodo || STATE.frequencia[idx].MetodoCheckin || 'MANUAL';
       } else {
         STATE.frequencia.push({
-          ID_Registro: 'FREQ-LOCAL-' + Date.now(),
+          ID_Registro: 'FREQ-LOCAL-' + Date.now() + '-' + String(compId),
           ID_Ensaio: idEnsaio,
           ID_Componente: compId,
           StatusPresenca: statusPresenca,
@@ -1334,23 +1341,26 @@
       fb.style.color = '#F5C419';
       fb.textContent = 'Validando carteirinha...';
       try {
-        const res = await apiPost('registrarFrequencia', {
+        const chave = extrairChaveQrFront(qrText);
+        const chaveCpf = limparCpfJs(chave);
+        const comp = STATE.componentes.find(c =>
+          String(c.ID).toUpperCase() === chave.toUpperCase() ||
+          String(c.Token) === chave ||
+          (chaveCpf.length === 11 && limparCpfJs(c.CPF) === chaveCpf)
+        );
+        const payload = {
           idEnsaio,
-          identificador: qrText,
+          identificador: (comp && comp.ID) || qrText,
           statusPresenca: 'Presente',
           metodo: 'QR_CODE'
-        });
+        };
+        if (comp && comp.ID) payload.idComponente = comp.ID;
+
+        const res = await apiPost('registrarFrequencia', payload);
         if (res.duplicado) {
           fb.style.color = '#FBBF24';
           fb.textContent = '⚠️ ' + res.message;
         } else if (res.ok) {
-          const chave = extrairChaveQrFront(qrText);
-          const chaveCpf = limparCpfJs(chave);
-          const comp = STATE.componentes.find(c =>
-            String(c.ID).toUpperCase() === chave.toUpperCase() ||
-            String(c.Token) === chave ||
-            (chaveCpf.length === 11 && limparCpfJs(c.CPF) === chaveCpf)
-          );
           const nomeComp = (comp && comp.NomeCompleto) || res.nomeComponente || chave;
           const msgConfirmada = formatarMensagemPresenca(nomeComp);
 
@@ -1361,7 +1371,7 @@
           if (comp) {
             darBaixaLocalImediata(idEnsaio, comp.ID, 'Presente', 'QR_CODE');
           }
-          carregarDados(idEnsaio);
+          await carregarDados(idEnsaio);
         } else {
           fb.style.color = '#F87171';
           fb.textContent = '❌ ' + (res.error || 'Erro no check-in');
@@ -1429,10 +1439,12 @@
         const itensHtml = grp.itens.map(c => {
           const foto = c.FotoThumb || './logo-512.png';
           const reg = registrosPorComp[String(c.ID)];
+          const chaveTrava = `${String(idEnsaio)}::${String(c.ID)}`;
+          const ocupado = STATE.lancamentosEmAndamento.has(chaveTrava);
           const avisoHtml = reg
             ? `<span class="checkin-aviso-feito">✅ Chamada marcada (${reg.StatusPresenca || 'Registrado'})</span>`
             : `<span class="checkin-aviso-pendente">⏳ Pendente de marcação</span>`;
-          return `<div id="chamada-item-${c.ID}" class="card-row-item ${estilo.cardClass}">
+          return `<div id="chamada-item-${c.ID}" class="card-row-item ${estilo.cardClass}" data-comp-id="${c.ID}">
             <div class="card-row-main">
               <img src="${foto}" onerror="this.src='./logo-512.png'" alt="${c.NomeCompleto}" class="card-row-avatar">
               <div style="min-width:0;">
@@ -1442,8 +1454,8 @@
               </div>
             </div>
             <div class="card-row-actions">
-              <button type="button" class="btn btn-blue btn-sm" onclick="marcarPresenteManual('${c.ID}')">✓ Presente</button>
-              <button type="button" class="btn btn-light btn-sm" onclick="abrirModalFalta('${c.ID}', '${c.NomeCompleto.replace(/'/g, '')}')">✕ Falta</button>
+              <button type="button" class="btn btn-blue btn-sm" ${ocupado ? 'disabled' : ''} data-comp-id="${c.ID}" onclick="marcarPresenteManual(this.dataset.compId)">✓ Presente</button>
+              <button type="button" class="btn btn-light btn-sm" ${ocupado ? 'disabled' : ''} data-comp-id="${c.ID}" onclick="abrirModalFalta(this.dataset.compId)">✕ Falta</button>
             </div>
           </div>`;
         }).join('');
@@ -1460,24 +1472,42 @@
 
     async function marcarPresenteManual(compId) {
       const idEnsaio = document.getElementById('selectEnsaioAtivo').value;
-      if (!idEnsaio) return;
-      const comp = STATE.componentes.find(c => String(c.ID) === String(compId));
-      const nomeComp = (comp && comp.NomeCompleto) || compId;
-      darBaixaLocalImediata(idEnsaio, compId, 'Presente', 'MANUAL');
-      await apiPost('registrarFrequencia', {
-        idEnsaio: idEnsaio,
-        identificador: compId,
-        statusPresenca: 'Presente',
-        metodo: 'MANUAL'
-      });
-      document.getElementById('statusTopo').textContent = formatarMensagemPresenca(nomeComp);
-      carregarDados(idEnsaio);
+      const comp = buscarComponenteExato(compId);
+      if (!idEnsaio || !comp) return;
+
+      const chaveTrava = `${String(idEnsaio)}::${String(comp.ID)}`;
+      if (STATE.lancamentosEmAndamento.has(chaveTrava)) return;
+      STATE.lancamentosEmAndamento.add(chaveTrava);
+
+      const nomeComp = comp.NomeCompleto || comp.ID;
+      darBaixaLocalImediata(idEnsaio, comp.ID, 'Presente', 'MANUAL');
+
+      try {
+        await apiPost('registrarFrequencia', {
+          idEnsaio: idEnsaio,
+          idComponente: comp.ID,
+          identificador: comp.ID,
+          statusPresenca: 'Presente',
+          metodo: 'MANUAL'
+        });
+        document.getElementById('statusTopo').textContent = formatarMensagemPresenca(nomeComp);
+        await carregarDados(idEnsaio);
+      } finally {
+        STATE.lancamentosEmAndamento.delete(chaveTrava);
+      }
     }
 
-    function abrirModalFalta(compId, nome) {
-      document.getElementById('faltaCompId').value = compId;
-      document.getElementById('tituloModalFalta').textContent = 'Registrar Falta — ' + nome;
+    function abrirModalFalta(compId) {
+      const idEnsaio = document.getElementById('selectEnsaioAtivo').value;
+      const comp = buscarComponenteExato(compId);
+      if (!comp) return;
+
+      document.getElementById('faltaCompId').value = String(comp.ID);
+      document.getElementById('faltaEnsaioId').value = String(idEnsaio || '');
+      document.getElementById('tituloModalFalta').textContent = 'Registrar Falta — ' + (comp.NomeCompleto || comp.ID);
       document.getElementById('faltaTipoRegistro').value = 'Falta Injustificada';
+      document.getElementById('faltaDescricao').value = '';
+      document.getElementById('faltaArquivo').value = '';
       toggleCamposJustificativa();
       document.getElementById('modalFalta').classList.add('open');
     }
@@ -1487,8 +1517,15 @@
     }
 
     async function confirmarRegistroFalta() {
-      const idEnsaio = document.getElementById('selectEnsaioAtivo').value;
       const compId = document.getElementById('faltaCompId').value;
+      const idEnsaio = document.getElementById('faltaEnsaioId').value || document.getElementById('selectEnsaioAtivo').value;
+      const comp = buscarComponenteExato(compId);
+      if (!idEnsaio || !comp) return;
+
+      const chaveTrava = `${String(idEnsaio)}::${String(comp.ID)}`;
+      if (STATE.lancamentosEmAndamento.has(chaveTrava)) return;
+      STATE.lancamentosEmAndamento.add(chaveTrava);
+
       const statusPresenca = document.getElementById('faltaTipoRegistro').value;
       const fileInput = document.getElementById('faltaArquivo');
       let b64 = '', fname = '';
@@ -1496,19 +1533,26 @@
         fname = fileInput.files[0].name;
         b64 = await lerArquivoBase64(fileInput.files[0]);
       }
+
       fecharModal('modalFalta');
-      darBaixaLocalImediata(idEnsaio, compId, statusPresenca, 'MANUAL');
-      await apiPost('registrarFrequencia', {
-        idEnsaio: idEnsaio,
-        identificador: compId,
-        statusPresenca: statusPresenca,
-        tipoJustificativa: document.getElementById('faltaMotivo').value,
-        descricaoJustificativa: document.getElementById('faltaDescricao').value,
-        comprovanteBase64: b64,
-        comprovanteNome: fname,
-        metodo: 'MANUAL'
-      });
-      carregarDados(idEnsaio);
+      darBaixaLocalImediata(idEnsaio, comp.ID, statusPresenca, 'MANUAL');
+
+      try {
+        await apiPost('registrarFrequencia', {
+          idEnsaio: idEnsaio,
+          idComponente: comp.ID,
+          identificador: comp.ID,
+          statusPresenca: statusPresenca,
+          tipoJustificativa: document.getElementById('faltaMotivo').value,
+          descricaoJustificativa: document.getElementById('faltaDescricao').value,
+          comprovanteBase64: b64,
+          comprovanteNome: fname,
+          metodo: 'MANUAL'
+        });
+        await carregarDados(idEnsaio);
+      } finally {
+        STATE.lancamentosEmAndamento.delete(chaveTrava);
+      }
     }
 
     function renderComponentes() {
@@ -1557,9 +1601,9 @@
               <span style="font-size:0.78rem; font-weight:700;">Faltas s/ just.: ${c.FaltasInjustificadas}/3</span>
             </div>
             <div class="elenco-card-btns">
-              <button type="button" class="btn btn-light btn-sm" onclick="abrirModalComponentePorId('${c.ID}')">✏️ Editar</button>
+              <button type="button" class="btn btn-light btn-sm" data-comp-id="${c.ID}" onclick="abrirModalComponentePorId(this.dataset.compId)">✏️ Editar</button>
               <a class="btn btn-blue btn-sm" href="${linkCard}" target="_blank">🪪 Carteirinha</a>
-              <button type="button" class="btn btn-danger btn-sm" onclick="confirmarExclusaoComponente('${c.ID}', '${c.NomeCompleto.replace(/'/g, '')}')">🗑️ Excluir</button>
+              <button type="button" class="btn btn-danger btn-sm" data-comp-id="${c.ID}" onclick="confirmarExclusaoComponente(this.dataset.compId)">🗑️ Excluir</button>
             </div>
           </div>`;
         }).join('');
@@ -1575,7 +1619,7 @@
     }
 
     function abrirModalComponentePorId(id) {
-      abrirModalComponente(STATE.componentes.find(item => String(item.ID) === String(id)));
+      abrirModalComponente(buscarComponenteExato(id));
     }
 
     function abrirModalComponente(comp) {
@@ -1619,25 +1663,26 @@
       document.getElementById('modalComponente').classList.add('open');
     }
 
-    async function confirmarExclusaoComponente(id, nome) {
+    async function confirmarExclusaoComponente(id) {
+      const comp = buscarComponenteExato(id);
+      if (!comp) return;
       const ok = await abrirConfirmModal({
         titulo: 'Excluir Componente',
-        mensagem: `Excluir permanentemente "${nome}"?`,
+        mensagem: `Excluir permanentemente "${comp.NomeCompleto}"?`,
         icone: '🗑️',
         tipo: 'danger',
         textoOk: 'Excluir',
         classeOk: 'btn-danger'
       });
       if (!ok) return;
-      await apiPost('deleteComponente', { compId: id });
+      await apiPost('deleteComponente', { compId: comp.ID });
       fecharModal('modalComponente');
       carregarDados();
     }
 
     function excluirCadastroDoModal() {
       const id = document.getElementById('compId').value;
-      const nome = document.getElementById('compNome').value;
-      if (id) confirmarExclusaoComponente(id, nome);
+      if (id) confirmarExclusaoComponente(id);
     }
 
     function processarFotoUpload(input) {
@@ -1786,8 +1831,8 @@
           const bloqueado = c.Status === 'Bloqueado' || c.Status === 'Suspenso';
           const foto = c.FotoThumb || './logo-512.png';
           const btnAcao = bloqueado
-            ? `<button type="button" class="btn btn-blue btn-sm" onclick="abrirModalDisciplina('${c.ID}', 'DESBLOQUEAR')">🔓 Desbloquear</button>`
-            : `<button type="button" class="btn btn-primary btn-sm" onclick="abrirModalDisciplina('${c.ID}', 'APLICAR')">⚖️ Aplicar Medida</button>`;
+            ? `<button type="button" class="btn btn-blue btn-sm" data-comp-id="${c.ID}" onclick="abrirModalDisciplina(this.dataset.compId, 'DESBLOQUEAR')">🔓 Desbloquear</button>`
+            : `<button type="button" class="btn btn-primary btn-sm" data-comp-id="${c.ID}" onclick="abrirModalDisciplina(this.dataset.compId, 'APLICAR')">⚖️ Aplicar Medida</button>`;
           return `<div class="card-row-item ${estilo.cardClass}" style="${limite ? 'outline:2px solid #DC2626;' : ''}">
             <div class="card-row-main">
               <img src="${foto}" onerror="this.src='./logo-512.png'" alt="${c.NomeCompleto}" class="card-row-avatar">
