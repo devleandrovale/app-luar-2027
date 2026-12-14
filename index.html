@@ -382,11 +382,7 @@
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
         <button id="btnInstallCoord" type="button" class="btn btn-gold btn-sm hidden" onclick="instalarPWA()">📲 Instalar App Coord.</button>
         <button type="button" class="btn btn-purple btn-sm" onclick="copiarLinkAppComponenteGeral()">📱 Link App Componente</button>
-        <button type="button" class="btn btn-light btn-sm" onclick="carregarDados(undefined, { silencioso: false })">🔄 Sincronizar Planilha</button>
-        <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.74rem; font-weight:800; color:#FFF; cursor:pointer; background:rgba(255,255,255,0.14); padding:5px 8px; border-radius:8px;">
-          <input type="checkbox" id="chkAutoSync" checked onchange="configurarAutoSync()">
-          Auto-sync
-        </label>
+        <button type="button" class="btn btn-light btn-sm" onclick="carregarDados(undefined, { silencioso: false })">🔄 Sincronizar Dados</button>
       </div>
     </div>
   </header>
@@ -847,7 +843,8 @@
       qrScanner: null,
       deferredPrompt: null,
       lancamentosEmAndamento: new Set(),
-      autoSyncTimer: null
+      autoSyncTimer: null,
+      autoSyncAtivo: true
     };
     let CONFIRM_RESOLVER = null;
 
@@ -1028,13 +1025,31 @@
       return `${ens.Data ? ens.Data + ' • ' : ''}${ens.Titulo || idEnsaio}`;
     }
 
+    function recalcularFaltasInjustificadasComponente(compId) {
+      const comp = buscarComponenteExato(compId);
+      if (!comp) return 0;
+      const total = STATE.frequencia.filter(
+        f => String(f.ID_Componente) === String(comp.ID) && String(f.StatusPresenca || '') === 'Falta Injustificada'
+      ).length;
+      comp.FaltasInjustificadas = total;
+      return total;
+    }
+
+    async function executarAcaoPlanilha(action, payload, msgErroPadrao) {
+      const res = await apiPost(action, payload);
+      if (!res || res.ok === false) {
+        const detalhe = (res && (res.error || res.message)) || msgErroPadrao || 'Não foi possível salvar na planilha.';
+        throw new Error(detalhe);
+      }
+      return res;
+    }
+
     function configurarAutoSync() {
       if (STATE.autoSyncTimer) {
         clearInterval(STATE.autoSyncTimer);
         STATE.autoSyncTimer = null;
       }
-      const chk = document.getElementById('chkAutoSync');
-      if (!chk || !chk.checked) return;
+      if (!STATE.autoSyncAtivo) return;
       STATE.autoSyncTimer = setInterval(() => {
         const modalAberto = document.querySelector('.modal-backdrop.open');
         if (document.hidden || modalAberto || STATE.lancamentosEmAndamento.size > 0) return;
@@ -1121,7 +1136,7 @@
       }
       try {
         const res = await apiGet('getCoordinatorBootstrap', { _ts: Date.now() });
-        if (!res || !res.ok) throw new Error((res && res.error) || 'Falha ao carregar dados da planilha.');
+        if (!res || res.ok === false) throw new Error((res && res.error) || 'Falha ao carregar dados da planilha.');
         STATE.componentes = res.componentes || [];
         STATE.ensaios = res.ensaios || [];
         STATE.frequencia = (res.frequencia || []).map((f, idx) => ({
@@ -1133,7 +1148,7 @@
         STATE.configs = res.configs || {};
 
         const horaAtual = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        document.getElementById('statusTopo').textContent = `Planilha sincronizada (${horaAtual}) • Coordenação`;
+        document.getElementById('statusTopo').textContent = `dados sincronizados (${horaAtual}) • Coordenação`;
         atualizarKPIs();
         popularEnsaios(ensaioPreferidoId);
         renderListaChamadaManual();
@@ -1321,17 +1336,21 @@
       const dataVal = document.getElementById('ensaioData').value;
       const tituloVal = document.getElementById('ensaioTitulo').value.trim();
       if (!dataVal || !tituloVal) return abrirAvisoModal('Preencha Data e Título.', 'Campos Obrigatórios');
-      const res = await apiPost('salvarEnsaio', {
-        ID_Ensaio: document.getElementById('ensaioIdEdit').value,
-        Data: dataVal,
-        Titulo: tituloVal,
-        Local: document.getElementById('ensaioLocal').value,
-        Tipo: document.getElementById('ensaioTipo').value,
-        Status: document.getElementById('ensaioStatus').value,
-        Observacoes: document.getElementById('ensaioObs').value
-      });
-      fecharModal('modalEnsaio');
-      await carregarDados(res && res.id ? res.id : undefined);
+      try {
+        const res = await executarAcaoPlanilha('salvarEnsaio', {
+          ID_Ensaio: document.getElementById('ensaioIdEdit').value,
+          Data: dataVal,
+          Titulo: tituloVal,
+          Local: document.getElementById('ensaioLocal').value,
+          Tipo: document.getElementById('ensaioTipo').value,
+          Status: document.getElementById('ensaioStatus').value,
+          Observacoes: document.getElementById('ensaioObs').value
+        }, 'Erro ao salvar ensaio na planilha.');
+        fecharModal('modalEnsaio');
+        await carregarDados(res && res.id ? res.id : undefined, { silencioso: false });
+      } catch (err) {
+        abrirAvisoModal(err.message, 'Erro ao Salvar');
+      }
     }
 
     async function excluirEnsaioDoModal() {
@@ -1340,16 +1359,20 @@
       if (!idEnsaio) return;
       const ok = await abrirConfirmModal({
         titulo: 'Excluir Ensaio',
-        mensagem: `Tem certeza que deseja EXCLUIR "${titulo}"?`,
+        mensagem: `Tem certeza que deseja EXCLUIR "${titulo}" da planilha?`,
         icone: '🗑️',
         tipo: 'danger',
         textoOk: 'Excluir',
         classeOk: 'btn-danger'
       });
       if (!ok) return;
-      await apiPost('deleteEnsaio', { idEnsaio });
-      fecharModal('modalEnsaio');
-      await carregarDados();
+      try {
+        await executarAcaoPlanilha('deleteEnsaio', { idEnsaio }, 'Erro ao excluir ensaio da planilha.');
+        fecharModal('modalEnsaio');
+        await carregarDados(undefined, { silencioso: false });
+      } catch (err) {
+        abrirAvisoModal(err.message, 'Erro ao Excluir');
+      }
     }
 
     function popularSelectPosicoes() {
@@ -1418,9 +1441,11 @@
           MetodoCheckin: metodo || 'MANUAL'
         });
       }
+      recalcularFaltasInjustificadasComponente(compId);
       renderListaChamadaManual();
       renderAbaFrequencia();
       renderDisciplina();
+      atualizarKPIs();
     }
 
     async function processarCheckinQR(qrText) {
@@ -1445,10 +1470,10 @@
         if (comp && comp.ID) payload.idComponente = comp.ID;
 
         const res = await apiPost('registrarFrequencia', payload);
-        if (res.duplicado) {
+        if (res && res.duplicado) {
           fb.style.color = '#FBBF24';
           fb.textContent = '⚠️ ' + res.message;
-        } else if (res.ok) {
+        } else if (res && res.ok) {
           const nomeComp = (comp && comp.NomeCompleto) || res.nomeComponente || chave;
           const msgConfirmada = formatarMensagemPresenca(nomeComp);
 
@@ -1459,10 +1484,10 @@
           if (comp) {
             darBaixaLocalImediata(idEnsaio, comp.ID, 'Presente', 'QR_CODE');
           }
-          await carregarDados(idEnsaio);
+          await carregarDados(idEnsaio, { silencioso: false });
         } else {
           fb.style.color = '#F87171';
-          fb.textContent = '❌ ' + (res.error || 'Erro no check-in');
+          fb.textContent = '❌ ' + ((res && res.error) || 'Erro no check-in');
         }
       } catch (err) {
         fb.style.color = '#F87171';
@@ -1567,19 +1592,29 @@
       if (STATE.lancamentosEmAndamento.has(chaveTrava)) return;
       STATE.lancamentosEmAndamento.add(chaveTrava);
 
+      const snapshotFreq = JSON.parse(JSON.stringify(STATE.frequencia));
+      const snapshotComp = JSON.parse(JSON.stringify(STATE.componentes));
       const nomeComp = comp.NomeCompleto || comp.ID;
       darBaixaLocalImediata(idEnsaio, comp.ID, 'Presente', 'MANUAL');
 
       try {
-        await apiPost('registrarFrequencia', {
+        await executarAcaoPlanilha('registrarFrequencia', {
           idEnsaio: idEnsaio,
           idComponente: comp.ID,
           identificador: comp.ID,
           statusPresenca: 'Presente',
           metodo: 'MANUAL'
-        });
+        }, 'Erro ao registrar presença na planilha.');
         document.getElementById('statusTopo').textContent = formatarMensagemPresenca(nomeComp);
-        await carregarDados(idEnsaio);
+        await carregarDados(idEnsaio, { silencioso: false });
+      } catch (err) {
+        STATE.frequencia = snapshotFreq;
+        STATE.componentes = snapshotComp;
+        renderListaChamadaManual();
+        renderAbaFrequencia();
+        renderDisciplina();
+        atualizarKPIs();
+        abrirAvisoModal(err.message, 'Erro ao Salvar Presença');
       } finally {
         STATE.lancamentosEmAndamento.delete(chaveTrava);
       }
@@ -1617,23 +1652,31 @@
       if (!comp) return;
       const ok = await abrirConfirmModal({
         titulo: 'Zerar Contador de Faltas',
-        mensagem: `Deseja zerar o contador de faltas sem justificativa de "${comp.NomeCompleto}" (atualmente ${comp.FaltasInjustificadas}/3)?`,
+        mensagem: `Deseja atualizar na planilha o contador de faltas sem justificativa de "${comp.NomeCompleto}" para 0 (atualmente ${comp.FaltasInjustificadas}/3)?`,
         icone: '🔄',
         tipo: 'info',
-        textoOk: 'Zerar Faltas',
+        textoOk: 'Zerar na Planilha',
         classeOk: 'btn-blue'
       });
       if (!ok) return;
 
+      const snapshotComp = JSON.parse(JSON.stringify(STATE.componentes));
       comp.FaltasInjustificadas = 0;
       renderDisciplina();
       atualizarKPIs();
 
-      await apiPost('saveComponente', {
-        ID: comp.ID,
-        FaltasInjustificadas: 0
-      });
-      await carregarDados();
+      try {
+        await executarAcaoPlanilha('saveComponente', {
+          ID: comp.ID,
+          FaltasInjustificadas: 0
+        }, 'Erro ao atualizar contador de faltas na planilha.');
+        await carregarDados(undefined, { silencioso: false });
+      } catch (err) {
+        STATE.componentes = snapshotComp;
+        renderDisciplina();
+        atualizarKPIs();
+        abrirAvisoModal(err.message, 'Erro ao Atualizar');
+      }
     }
 
     async function confirmarExcluirFaltaPorId(regChave) {
@@ -1645,7 +1688,7 @@
 
       const ok = await abrirConfirmModal({
         titulo: 'Excluir Falta',
-        mensagem: `Deseja realmente EXCLUIR o registro de "${reg.StatusPresenca || 'Falta'}" de "${nomeComp}" (${ensaioLabel})?`,
+        mensagem: `Deseja realmente EXCLUIR da planilha o registro de "${reg.StatusPresenca || 'Falta'}" de "${nomeComp}" (${ensaioLabel})?`,
         icone: '🗑️',
         tipo: 'danger',
         textoOk: 'Excluir Falta',
@@ -1656,24 +1699,34 @@
       const idEnsaio = reg.ID_Ensaio;
       const chaveTrava = `${String(idEnsaio)}::${String(reg.ID_Componente)}`;
       STATE.lancamentosEmAndamento.add(chaveTrava);
+      const snapshotFreq = JSON.parse(JSON.stringify(STATE.frequencia));
+      const snapshotComp = JSON.parse(JSON.stringify(STATE.componentes));
+
       const chaveAlvo = reg._chaveReg || String(reg.ID_Registro || reg.ID || '');
       STATE.frequencia = STATE.frequencia.filter((f, idx) => getChaveRegistroFreq(f, idx) !== chaveAlvo);
-      if (comp && String(reg.StatusPresenca || '') === 'Falta Injustificada') {
-        comp.FaltasInjustificadas = Math.max(0, Number(comp.FaltasInjustificadas || 0) - 1);
-      }
+      const novoTotalFaltas = recalcularFaltasInjustificadasComponente(reg.ID_Componente);
       renderListaChamadaManual();
       renderAbaFrequencia();
       renderDisciplina();
       atualizarKPIs();
 
       try {
-        await apiPost('excluirFrequencia', {
+        await executarAcaoPlanilha('excluirFrequencia', {
           idRegistro: reg.ID_Registro || reg.ID || '',
           idEnsaio: idEnsaio,
           idComponente: reg.ID_Componente,
-          statusPresenca: reg.StatusPresenca
-        });
-        await carregarDados(idEnsaio);
+          statusPresenca: reg.StatusPresenca,
+          faltasInjustificadas: novoTotalFaltas
+        }, 'Erro ao excluir falta na planilha.');
+        await carregarDados(idEnsaio, { silencioso: false });
+      } catch (err) {
+        STATE.frequencia = snapshotFreq;
+        STATE.componentes = snapshotComp;
+        renderListaChamadaManual();
+        renderAbaFrequencia();
+        renderDisciplina();
+        atualizarKPIs();
+        abrirAvisoModal(err.message, 'Erro ao Excluir Falta');
       } finally {
         STATE.lancamentosEmAndamento.delete(chaveTrava);
       }
@@ -1704,8 +1757,27 @@
         b64 = await lerArquivoBase64(fileInput.files[0]);
       }
 
+      const snapshotFreq = JSON.parse(JSON.stringify(STATE.frequencia));
+      const snapshotComp = JSON.parse(JSON.stringify(STATE.componentes));
+
       fecharModal('modalFalta');
-      darBaixaLocalImediata(idEnsaio, comp.ID, statusPresenca, 'MANUAL');
+      if (regId) {
+        const idx = STATE.frequencia.findIndex(f => String(f.ID_Registro || f.ID || '') === String(regId));
+        if (idx !== -1) {
+          STATE.frequencia[idx].StatusPresenca = statusPresenca;
+          STATE.frequencia[idx].TipoJustificativa = motivoJust;
+          STATE.frequencia[idx].DescricaoJustificativa = descJust;
+        }
+        recalcularFaltasInjustificadasComponente(comp.ID);
+        renderListaChamadaManual();
+        renderAbaFrequencia();
+        renderDisciplina();
+        atualizarKPIs();
+      } else {
+        darBaixaLocalImediata(idEnsaio, comp.ID, statusPresenca, 'MANUAL');
+      }
+
+      const novoTotalFaltas = Number(comp.FaltasInjustificadas || 0);
 
       try {
         const payload = {
@@ -1718,10 +1790,19 @@
           descricaoJustificativa: descJust,
           comprovanteBase64: b64,
           comprovanteNome: fname,
+          faltasInjustificadas: novoTotalFaltas,
           metodo: 'MANUAL'
         };
-        await apiPost(regId ? 'editarFrequencia' : 'registrarFrequencia', payload);
-        await carregarDados(idEnsaio);
+        await executarAcaoPlanilha(regId ? 'editarFrequencia' : 'registrarFrequencia', payload, 'Erro ao salvar falta na planilha.');
+        await carregarDados(idEnsaio, { silencioso: false });
+      } catch (err) {
+        STATE.frequencia = snapshotFreq;
+        STATE.componentes = snapshotComp;
+        renderListaChamadaManual();
+        renderAbaFrequencia();
+        renderDisciplina();
+        atualizarKPIs();
+        abrirAvisoModal(err.message, 'Erro ao Salvar Falta');
       } finally {
         STATE.lancamentosEmAndamento.delete(chaveTrava);
       }
@@ -1840,16 +1921,20 @@
       if (!comp) return;
       const ok = await abrirConfirmModal({
         titulo: 'Excluir Componente',
-        mensagem: `Excluir permanentemente "${comp.NomeCompleto}"?`,
+        mensagem: `Excluir permanentemente "${comp.NomeCompleto}" da planilha?`,
         icone: '🗑️',
         tipo: 'danger',
         textoOk: 'Excluir',
         classeOk: 'btn-danger'
       });
       if (!ok) return;
-      await apiPost('deleteComponente', { compId: comp.ID });
-      fecharModal('modalComponente');
-      await carregarDados();
+      try {
+        await executarAcaoPlanilha('deleteComponente', { compId: comp.ID }, 'Erro ao excluir componente na planilha.');
+        fecharModal('modalComponente');
+        await carregarDados(undefined, { silencioso: false });
+      } catch (err) {
+        abrirAvisoModal(err.message, 'Erro ao Excluir');
+      }
     }
 
     function excluirCadastroDoModal() {
@@ -1893,24 +1978,25 @@
       const idadeCalculada = calcularIdadeDeDataNascimento(dataNascVal);
       const idadeFallback = limparCpfJs(document.getElementById('compIdade').value);
 
-      const res = await apiPost('saveComponente', {
-        ID: document.getElementById('compId').value,
-        Papel: document.getElementById('compPapel').value,
-        NomeCompleto: nomeVal,
-        CPF: cpfLimpo,
-        Apelido: document.getElementById('compApelido').value.trim(),
-        DataNascimento: dataNascVal,
-        Idade: idadeCalculada !== '' ? idadeCalculada : idadeFallback,
-        Zona: document.getElementById('compZona').value,
-        Bairro: document.getElementById('compBairro').value,
-        PosicaoMapa: document.getElementById('compPosicao').value,
-        FotoBase64: STATE.fotoTempBase64
-      });
-      if (res && !res.ok) {
-        return abrirAvisoModal(res.error || 'Erro ao salvar componente.', 'Erro');
+      try {
+        await executarAcaoPlanilha('saveComponente', {
+          ID: document.getElementById('compId').value,
+          Papel: document.getElementById('compPapel').value,
+          NomeCompleto: nomeVal,
+          CPF: cpfLimpo,
+          Apelido: document.getElementById('compApelido').value.trim(),
+          DataNascimento: dataNascVal,
+          Idade: idadeCalculada !== '' ? idadeCalculada : idadeFallback,
+          Zona: document.getElementById('compZona').value,
+          Bairro: document.getElementById('compBairro').value,
+          PosicaoMapa: document.getElementById('compPosicao').value,
+          FotoBase64: STATE.fotoTempBase64
+        }, 'Erro ao salvar componente na planilha.');
+        fecharModal('modalComponente');
+        await carregarDados(undefined, { silencioso: false });
+      } catch (err) {
+        abrirAvisoModal(err.message, 'Erro ao Salvar');
       }
-      fecharModal('modalComponente');
-      await carregarDados();
     }
 
     function renderMapa() {
@@ -1974,16 +2060,28 @@
       const novoCav = document.getElementById('mapaSelectCavalheiro').value;
       const novaDama = document.getElementById('mapaSelectDama').value;
 
-      if (String(cell.ID_Cavalheiro || '') !== novoCav) {
-        if (cell.ID_Cavalheiro && !novoCav) await apiPost('moverComponenteNoMapa', { idComponente: cell.ID_Cavalheiro, novaPosicao: '' });
-        if (novoCav) await apiPost('moverComponenteNoMapa', { idComponente: novoCav, novaPosicao: pos });
+      try {
+        if (String(cell.ID_Cavalheiro || '') !== novoCav) {
+          if (cell.ID_Cavalheiro && !novoCav) {
+            await executarAcaoPlanilha('moverComponenteNoMapa', { idComponente: cell.ID_Cavalheiro, novaPosicao: '' }, 'Erro ao remover cavalheiro do mapa na planilha.');
+          }
+          if (novoCav) {
+            await executarAcaoPlanilha('moverComponenteNoMapa', { idComponente: novoCav, novaPosicao: pos }, 'Erro ao alocar cavalheiro no mapa na planilha.');
+          }
+        }
+        if (String(cell.ID_Dama || '') !== novaDama) {
+          if (cell.ID_Dama && !novaDama) {
+            await executarAcaoPlanilha('moverComponenteNoMapa', { idComponente: cell.ID_Dama, novaPosicao: '' }, 'Erro ao remover dama do mapa na planilha.');
+          }
+          if (novaDama) {
+            await executarAcaoPlanilha('moverComponenteNoMapa', { idComponente: novaDama, novaPosicao: pos }, 'Erro ao alocar dama no mapa na planilha.');
+          }
+        }
+        fecharModal('modalMapaCell');
+        await carregarDados(undefined, { silencioso: false });
+      } catch (err) {
+        abrirAvisoModal(err.message, 'Erro ao Salvar Posição');
       }
-      if (String(cell.ID_Dama || '') !== novaDama) {
-        if (cell.ID_Dama && !novaDama) await apiPost('moverComponenteNoMapa', { idComponente: cell.ID_Dama, novaPosicao: '' });
-        if (novaDama) await apiPost('moverComponenteNoMapa', { idComponente: novaDama, novaPosicao: pos });
-      }
-      fecharModal('modalMapaCell');
-      await carregarDados();
     }
 
     function renderDisciplina() {
@@ -2036,7 +2134,7 @@
             : `<div class="faltas-historico-lista">
                 <div class="falta-registro-chip">
                   <span>Sem linha de falta na frequência; contador acumulado na planilha está em <strong>${c.FaltasInjustificadas}</strong>.</span>
-                  <button type="button" class="btn btn-blue btn-sm" style="padding:3px 8px; min-height:28px; font-size:0.72rem;" data-comp-id="${c.ID}" onclick="zerarContadorFaltasComponente(this.dataset.compId)">🔄 Zerar Contador (0)</button>
+                  <button type="button" class="btn btn-blue btn-sm" style="padding:3px 8px; min-height:28px; font-size:0.72rem;" data-comp-id="${c.ID}" onclick="zerarContadorFaltasComponente(this.dataset.compId)">🔄 Zerar na Planilha (0)</button>
                 </div>
               </div>`;
 
@@ -2082,30 +2180,34 @@
     async function confirmarAcaoDisciplinar() {
       const compId = document.getElementById('discCompId').value;
       const modo = document.getElementById('discModo').value;
-      if (modo === 'APLICAR') {
-        await apiPost('aplicarAcaoDisciplinar', {
-          idComponente: compId,
-          tipoAcao: document.getElementById('discTipoAcao').value,
-          valorTaxa: document.getElementById('discValorTaxa').value,
-          motivo: document.getElementById('discMotivo').value
-        });
-      } else {
-        const fileInput = document.getElementById('desbArquivo');
-        let b64 = '', fname = '';
-        if (fileInput.files && fileInput.files[0]) {
-          fname = fileInput.files[0].name;
-          b64 = await lerArquivoBase64(fileInput.files[0]);
+      try {
+        if (modo === 'APLICAR') {
+          await executarAcaoPlanilha('aplicarAcaoDisciplinar', {
+            idComponente: compId,
+            tipoAcao: document.getElementById('discTipoAcao').value,
+            valorTaxa: document.getElementById('discValorTaxa').value,
+            motivo: document.getElementById('discMotivo').value
+          }, 'Erro ao aplicar medida disciplinar na planilha.');
+        } else {
+          const fileInput = document.getElementById('desbArquivo');
+          let b64 = '', fname = '';
+          if (fileInput.files && fileInput.files[0]) {
+            fname = fileInput.files[0].name;
+            b64 = await lerArquivoBase64(fileInput.files[0]);
+          }
+          await executarAcaoPlanilha('desbloquearComponente', {
+            idComponente: compId,
+            justificativa: document.getElementById('desbJustificativa').value,
+            confirmacaoManual: document.getElementById('desbManualCheck').checked,
+            comprovanteBase64: b64,
+            comprovanteNome: fname
+          }, 'Erro ao desbloquear componente na planilha.');
         }
-        await apiPost('desbloquearComponente', {
-          idComponente: compId,
-          justificativa: document.getElementById('desbJustificativa').value,
-          confirmacaoManual: document.getElementById('desbManualCheck').checked,
-          comprovanteBase64: b64,
-          comprovanteNome: fname
-        });
+        fecharModal('modalDisciplina');
+        await carregarDados(undefined, { silencioso: false });
+      } catch (err) {
+        abrirAvisoModal(err.message, 'Erro na Ação Disciplinar');
       }
-      fecharModal('modalDisciplina');
-      await carregarDados();
     }
 
     async function gerarRelatorioPDF() {
