@@ -114,7 +114,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 3px;
+      gap: 4px;
     }
 
     .card-temporada {
@@ -132,55 +132,43 @@
     }
 
     .avatar-frame {
-      width: 108px;
-      height: 108px;
+      width: 112px;
+      height: 112px;
       border-radius: 50%;
       border: 3px solid #1B3B96;
       box-shadow: 0 0 0 3px #F5C419;
       object-fit: cover;
       background: #1B3B96;
       display: block;
-      margin-bottom: 1px;
+      margin-bottom: 2px;
     }
 
     .card-nome {
-      font-size: 1rem;
+      font-size: 1.05rem;
       font-weight: 900;
       color: #1A1614;
       line-height: 1.15;
-      margin-top: 1px;
+      margin-top: 2px;
     }
 
     .card-meta {
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       font-weight: 800;
       color: #D9381E;
-      letter-spacing: 0.25px;
-    }
-
-    .par-pill {
-      background: rgba(255, 253, 249, 0.82);
-      color: #1A1614;
-      border: 1.5px solid #1B3B96;
-      border-radius: 10px;
-      padding: 4px 8px;
-      font-size: 0.68rem;
-      font-weight: 800;
-      width: 100%;
-      margin-bottom: 2px;
+      letter-spacing: 0.3px;
     }
 
     .qr-box {
       background: #FFFFFF;
       border: 2px solid #2B211B;
       border-radius: 10px;
-      padding: 5px;
+      padding: 6px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      margin-top: 6px;
-      min-width: 116px;
-      min-height: 116px;
+      margin-top: 8px;
+      min-width: 120px;
+      min-height: 120px;
     }
 
     .qr-caption {
@@ -189,7 +177,7 @@
       font-weight: 800;
       line-height: 1.25;
       text-align: center;
-      margin-top: 1px;
+      margin-top: 2px;
     }
 
     .spinner-inline {
@@ -230,7 +218,6 @@
         <div class="card-nome" id="cNome">Informe seu CPF</div>
         <div class="card-meta" id="cPapelPosicao">LUAR DO SÃO JOÃO 2027</div>
         <span id="cStatusBadge" class="badge st-Ativo">Ativo</span>
-        <div class="par-pill" id="cParInfo">Aguardando identificação por CPF...</div>
         <div class="qr-box">
           <div id="qrcodeContainer"></div>
         </div>
@@ -422,7 +409,6 @@
       }
       setBotaoCpfLoading(true);
       document.getElementById('cNome').textContent = 'Carregando carteirinha...';
-      document.getElementById('cParInfo').textContent = 'Buscando dados do componente...';
       carregarPerfilComponente(cpf, true);
     }
 
@@ -438,7 +424,7 @@
         || (c.NomeExibicao && String(c.NomeExibicao).trim())
         || c.NomeCompleto;
       document.getElementById('cNome').textContent = apelidoExib;
-      document.getElementById('cPapelPosicao').textContent = c.Papel.toUpperCase() + ' • MAPA: ' + c.PosicaoMapa;
+      document.getElementById('cPapelPosicao').textContent = String(c.Papel || '').toUpperCase();
 
       const st = document.getElementById('cStatusBadge');
       st.textContent = c.Status;
@@ -452,17 +438,13 @@
         fotoEl.src = './icone-app.png';
       }
 
-      document.getElementById('cParInfo').textContent = res.parInfo.formado
-        ? '💃🕺 Par (' + c.PosicaoMapa + '): ' + res.parInfo.texto
-        : 'ℹ️ ' + res.parInfo.texto;
-
       const qrCont = document.getElementById('qrcodeContainer');
       qrCont.innerHTML = '';
       if (typeof QRCode !== 'undefined') {
         new QRCode(qrCont, {
           text: res.cardLink,
-          width: 106,
-          height: 106,
+          width: 108,
+          height: 108,
           colorDark: '#1A1614',
           colorLight: '#FFFFFF',
           correctLevel: QRCode.CorrectLevel.H
@@ -480,7 +462,6 @@
       if (!chave) {
         setBotaoCpfLoading(false);
         document.getElementById('cNome').textContent = 'Informe seu CPF';
-        document.getElementById('cParInfo').textContent = 'Aguardando identificação por CPF...';
         document.getElementById('modalVincularCpf').classList.add('open');
         atualizarEstadoBotaoInstalacao();
         return;
@@ -499,7 +480,6 @@
             aplicarMolduraSegura(res.assets.molduraUri);
           }
           document.getElementById('cNome').textContent = 'CPF não encontrado';
-          document.getElementById('cParInfo').textContent = 'Verifique o número digitado com a coordenação.';
           document.getElementById('modalVincularCpf').classList.add('open');
           atualizarEstadoBotaoInstalacao();
           mostrarAvisoCard((res && res.message) || 'CPF não encontrado. Verifique com a coordenação.', 'CPF não encontrado');
