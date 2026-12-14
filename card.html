@@ -217,7 +217,6 @@
         <img id="cFoto" class="avatar-frame" src="./icone-app.png" onerror="this.src='./icone-app.png'" alt="Foto do Componente">
         <div class="card-nome" id="cNome">Informe seu CPF</div>
         <div class="card-meta" id="cPapelPosicao">LUAR DO SÃO JOÃO 2027</div>
-        <span id="cStatusBadge" class="badge st-Ativo">Ativo</span>
         <div class="qr-box">
           <div id="qrcodeContainer"></div>
         </div>
@@ -425,10 +424,6 @@
         || c.NomeCompleto;
       document.getElementById('cNome').textContent = apelidoExib;
       document.getElementById('cPapelPosicao').textContent = String(c.Papel || '').toUpperCase();
-
-      const st = document.getElementById('cStatusBadge');
-      st.textContent = c.Status;
-      st.className = 'badge st-' + c.Status;
 
       const fotoEl = document.getElementById('cFoto');
       if (c.FotoDataUri) {
