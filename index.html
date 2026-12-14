@@ -148,7 +148,33 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
       flex-shrink: 0;
+    }
+
+    .faltas-historico-lista {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .falta-registro-chip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(43, 33, 27, 0.18);
+      color: #1A1614;
+      font-size: 0.76rem;
+    }
+    .role-card-producao .falta-registro-chip {
+      background: rgba(39, 39, 42, 0.92);
+      color: #FAFAFA;
+      border-color: rgba(250, 250, 250, 0.2);
     }
 
     .elenco-card {
@@ -321,7 +347,7 @@
       .card-row-actions .btn {
         flex: 1;
         justify-content: center;
-        min-height: 42px;
+        min-height: 40px;
       }
       .elenco-avatar {
         width: 92px;
@@ -353,10 +379,14 @@
           <div class="brand-sub" id="statusTopo">Carregando dados da planilha...</div>
         </div>
       </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
         <button id="btnInstallCoord" type="button" class="btn btn-gold btn-sm hidden" onclick="instalarPWA()">📲 Instalar App Coord.</button>
         <button type="button" class="btn btn-purple btn-sm" onclick="copiarLinkAppComponenteGeral()">📱 Link App Componente</button>
-        <button type="button" class="btn btn-light btn-sm" onclick="carregarDados()">🔄 Sincronizar</button>
+        <button type="button" class="btn btn-light btn-sm" onclick="carregarDados(undefined, { silencioso: false })">🔄 Sincronizar Planilha</button>
+        <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.74rem; font-weight:800; color:#FFF; cursor:pointer; background:rgba(255,255,255,0.14); padding:5px 8px; border-radius:8px;">
+          <input type="checkbox" id="chkAutoSync" checked onchange="configurarAutoSync()">
+          Auto-sync
+        </label>
       </div>
     </div>
   </header>
@@ -511,7 +541,13 @@
 
     <section id="tab-disciplina" class="tab-section hidden">
       <div class="card">
-        <div class="card-header"><h2 class="card-title">⚠️ Monitoramento das 3 Faltas Sem Justificativa & Bloqueios</h2></div>
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">⚠️ Faltas & Monitoramento Disciplinar</h2>
+            <small style="color:#57534E; font-weight:700;">Gerencie faltas registradas, edite justificativas ou exclua lançamentos incorretos.</small>
+          </div>
+          <button type="button" class="btn btn-light btn-sm" onclick="carregarDados(undefined, { silencioso: false })">🔄 Atualizar Faltas</button>
+        </div>
         <div id="listaDisciplina"></div>
       </div>
     </section>
@@ -566,7 +602,7 @@
     <button type="button" class="nav-item" onclick="mudarAba('frequencia', this)"><span>✅</span><span>Frequência</span></button>
     <button type="button" class="nav-item" onclick="mudarAba('componentes', this)"><span>👥</span><span>Elenco</span></button>
     <button type="button" class="nav-item" onclick="mudarAba('mapa', this)"><span>🗺️</span><span>MAPA</span></button>
-    <button type="button" class="nav-item" onclick="mudarAba('disciplina', this)"><span>⚠️</span><span>3 Faltas</span></button>
+    <button type="button" class="nav-item" onclick="mudarAba('disciplina', this)"><span>⚠️</span><span>Faltas</span></button>
     <button type="button" class="nav-item" onclick="mudarAba('relatorios', this)"><span>📄</span><span>Relatórios</span></button>
   </nav>
 
@@ -661,6 +697,7 @@
       <div class="modal-body">
         <input type="hidden" id="faltaCompId">
         <input type="hidden" id="faltaEnsaioId">
+        <input type="hidden" id="faltaRegistroId">
         <div class="field" style="margin-bottom:10px;">
           <label>Tipo de Falta</label>
           <select id="faltaTipoRegistro" onchange="toggleCamposJustificativa()">
@@ -809,7 +846,8 @@
       fotoTempBase64: '',
       qrScanner: null,
       deferredPrompt: null,
-      lancamentosEmAndamento: new Set()
+      lancamentosEmAndamento: new Set(),
+      autoSyncTimer: null
     };
     let CONFIRM_RESOLVER = null;
 
@@ -966,6 +1004,31 @@
       return STATE.componentes.find(c => String(c.ID || '').trim() === alvo) || null;
     }
 
+    function buscarRegistroFrequencia(regId) {
+      const alvo = String(regId || '').trim();
+      return STATE.frequencia.find(f => String(f.ID_Registro || f.ID || '').trim() === alvo) || null;
+    }
+
+    function obterTituloEnsaio(idEnsaio) {
+      const ens = STATE.ensaios.find(e => String(e.ID_Ensaio) === String(idEnsaio));
+      if (!ens) return idEnsaio ? `Ensaio ${idEnsaio}` : 'Ensaio';
+      return `${ens.Data ? ens.Data + ' • ' : ''}${ens.Titulo || idEnsaio}`;
+    }
+
+    function configurarAutoSync() {
+      if (STATE.autoSyncTimer) {
+        clearInterval(STATE.autoSyncTimer);
+        STATE.autoSyncTimer = null;
+      }
+      const chk = document.getElementById('chkAutoSync');
+      if (!chk || !chk.checked) return;
+      STATE.autoSyncTimer = setInterval(() => {
+        const modalAberto = document.querySelector('.modal-backdrop.open');
+        if (document.hidden || modalAberto || STATE.lancamentosEmAndamento.size > 0) return;
+        carregarDados(undefined, { silencioso: true });
+      }, 25000);
+    }
+
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       STATE.deferredPrompt = e;
@@ -1037,19 +1100,26 @@
       });
     }
 
-    async function carregarDados(ensaioPreferidoId) {
-      document.getElementById('statusTopo').textContent = 'Sincronizando planilha...';
-      renderMapa();
+    async function carregarDados(ensaioPreferidoId, opts) {
+      const silencioso = Boolean(opts && opts.silencioso);
+      if (!silencioso) {
+        document.getElementById('statusTopo').textContent = 'Sincronizando com a planilha...';
+      }
+      if (!silencioso) renderMapa();
       try {
         const res = await apiGet('getCoordinatorBootstrap');
-        if (!res || !res.ok) throw new Error(res.error || 'Falha ao carregar dados.');
+        if (!res || !res.ok) throw new Error(res.error || 'Falha ao carregar dados da planilha.');
         STATE.componentes = res.componentes || [];
         STATE.ensaios = res.ensaios || [];
-        STATE.frequencia = res.frequencia || [];
+        STATE.frequencia = (res.frequencia || []).map(f => ({
+          ...f,
+          ID_Registro: f.ID_Registro || f.ID || ''
+        }));
         STATE.mapa = res.mapa || [];
         STATE.configs = res.configs || {};
 
-        document.getElementById('statusTopo').textContent = 'Cultura viva no coração de quem ama o São João • Coordenação';
+        const horaAtual = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        document.getElementById('statusTopo').textContent = `Planilha sincronizada (${horaAtual}) • Coordenação`;
         atualizarKPIs();
         popularEnsaios(ensaioPreferidoId);
         renderListaChamadaManual();
@@ -1066,7 +1136,7 @@
           document.body.style.backgroundAttachment = 'fixed';
         }
       } catch (err) {
-        document.getElementById('statusTopo').textContent = 'Erro: ' + err.message;
+        document.getElementById('statusTopo').textContent = 'Erro ao sincronizar: ' + err.message;
       }
     }
 
@@ -1080,6 +1150,7 @@
       }
       if (nome !== 'checkin') pararLeitorQR();
       if (nome === 'frequencia') renderAbaFrequencia();
+      if (nome === 'disciplina') renderDisciplina();
     }
 
     function atualizarKPIs() {
@@ -1246,7 +1317,7 @@
         Observacoes: document.getElementById('ensaioObs').value
       });
       fecharModal('modalEnsaio');
-      carregarDados(res && res.id ? res.id : undefined);
+      await carregarDados(res && res.id ? res.id : undefined);
     }
 
     async function excluirEnsaioDoModal() {
@@ -1264,7 +1335,7 @@
       if (!ok) return;
       await apiPost('deleteEnsaio', { idEnsaio });
       fecharModal('modalEnsaio');
-      carregarDados();
+      await carregarDados();
     }
 
     function popularSelectPosicoes() {
@@ -1333,6 +1404,7 @@
       }
       renderListaChamadaManual();
       renderAbaFrequencia();
+      renderDisciplina();
     }
 
     async function processarCheckinQR(qrText) {
@@ -1497,19 +1569,68 @@
       }
     }
 
-    function abrirModalFalta(compId) {
-      const idEnsaio = document.getElementById('selectEnsaioAtivo').value;
+    function abrirModalFalta(compId, registroExistente) {
+      const idEnsaio = (registroExistente && registroExistente.ID_Ensaio) || document.getElementById('selectEnsaioAtivo').value;
       const comp = buscarComponenteExato(compId);
       if (!comp) return;
 
+      const isEdicao = Boolean(registroExistente);
       document.getElementById('faltaCompId').value = String(comp.ID);
       document.getElementById('faltaEnsaioId').value = String(idEnsaio || '');
-      document.getElementById('tituloModalFalta').textContent = 'Registrar Falta — ' + (comp.NomeCompleto || comp.ID);
-      document.getElementById('faltaTipoRegistro').value = 'Falta Injustificada';
-      document.getElementById('faltaDescricao').value = '';
+      document.getElementById('faltaRegistroId').value = isEdicao ? String(registroExistente.ID_Registro || registroExistente.ID || '') : '';
+      document.getElementById('tituloModalFalta').textContent = (isEdicao ? 'Editar Falta — ' : 'Registrar Falta — ') + (comp.NomeCompleto || comp.ID);
+      document.getElementById('btnConfirmarFalta').textContent = isEdicao ? '💾 Salvar Alteração da Falta' : 'Confirmar Falta';
+
+      const statusAtual = (registroExistente && registroExistente.StatusPresenca) || 'Falta Injustificada';
+      document.getElementById('faltaTipoRegistro').value = statusAtual === 'Falta Justificada' ? 'Falta Justificada' : 'Falta Injustificada';
+      document.getElementById('faltaMotivo').value = (registroExistente && registroExistente.TipoJustificativa) || 'Atestado médico';
+      document.getElementById('faltaDescricao').value = (registroExistente && registroExistente.DescricaoJustificativa) || '';
       document.getElementById('faltaArquivo').value = '';
       toggleCamposJustificativa();
       document.getElementById('modalFalta').classList.add('open');
+    }
+
+    function abrirModalEditarFaltaPorId(regId) {
+      const reg = buscarRegistroFrequencia(regId);
+      if (!reg) return abrirAvisoModal('Registro de falta não encontrado.', 'Atenção');
+      abrirModalFalta(reg.ID_Componente, reg);
+    }
+
+    async function confirmarExcluirFaltaPorId(regId) {
+      const reg = buscarRegistroFrequencia(regId);
+      if (!reg) return abrirAvisoModal('Registro de falta não encontrado.', 'Atenção');
+      const comp = buscarComponenteExato(reg.ID_Componente);
+      const nomeComp = (comp && comp.NomeCompleto) || reg.ID_Componente;
+      const ensaioLabel = obterTituloEnsaio(reg.ID_Ensaio);
+
+      const ok = await abrirConfirmModal({
+        titulo: 'Excluir Falta',
+        mensagem: `Deseja realmente EXCLUIR o registro de "${reg.StatusPresenca || 'Falta'}" de "${nomeComp}" (${ensaioLabel})?`,
+        icone: '🗑️',
+        tipo: 'danger',
+        textoOk: 'Excluir Falta',
+        classeOk: 'btn-danger'
+      });
+      if (!ok) return;
+
+      const idEnsaio = reg.ID_Ensaio;
+      const chaveTrava = `${String(idEnsaio)}::${String(reg.ID_Componente)}`;
+      STATE.lancamentosEmAndamento.add(chaveTrava);
+      STATE.frequencia = STATE.frequencia.filter(f => String(f.ID_Registro || f.ID) !== String(reg.ID_Registro || reg.ID));
+      renderListaChamadaManual();
+      renderAbaFrequencia();
+      renderDisciplina();
+
+      try {
+        await apiPost('excluirFrequencia', {
+          idRegistro: reg.ID_Registro || reg.ID,
+          idEnsaio: idEnsaio,
+          idComponente: reg.ID_Componente
+        });
+        await carregarDados(idEnsaio);
+      } finally {
+        STATE.lancamentosEmAndamento.delete(chaveTrava);
+      }
     }
 
     function toggleCamposJustificativa() {
@@ -1519,6 +1640,7 @@
     async function confirmarRegistroFalta() {
       const compId = document.getElementById('faltaCompId').value;
       const idEnsaio = document.getElementById('faltaEnsaioId').value || document.getElementById('selectEnsaioAtivo').value;
+      const regId = document.getElementById('faltaRegistroId').value;
       const comp = buscarComponenteExato(compId);
       if (!idEnsaio || !comp) return;
 
@@ -1527,6 +1649,8 @@
       STATE.lancamentosEmAndamento.add(chaveTrava);
 
       const statusPresenca = document.getElementById('faltaTipoRegistro').value;
+      const motivoJust = statusPresenca === 'Falta Justificada' ? document.getElementById('faltaMotivo').value : '';
+      const descJust = statusPresenca === 'Falta Justificada' ? document.getElementById('faltaDescricao').value : '';
       const fileInput = document.getElementById('faltaArquivo');
       let b64 = '', fname = '';
       if (fileInput.files && fileInput.files[0]) {
@@ -1538,17 +1662,19 @@
       darBaixaLocalImediata(idEnsaio, comp.ID, statusPresenca, 'MANUAL');
 
       try {
-        await apiPost('registrarFrequencia', {
+        const payload = {
+          idRegistro: regId || undefined,
           idEnsaio: idEnsaio,
           idComponente: comp.ID,
           identificador: comp.ID,
           statusPresenca: statusPresenca,
-          tipoJustificativa: document.getElementById('faltaMotivo').value,
-          descricaoJustificativa: document.getElementById('faltaDescricao').value,
+          tipoJustificativa: motivoJust,
+          descricaoJustificativa: descJust,
           comprovanteBase64: b64,
           comprovanteNome: fname,
           metodo: 'MANUAL'
-        });
+        };
+        await apiPost(regId ? 'editarFrequencia' : 'registrarFrequencia', payload);
         await carregarDados(idEnsaio);
       } finally {
         STATE.lancamentosEmAndamento.delete(chaveTrava);
@@ -1677,7 +1803,7 @@
       if (!ok) return;
       await apiPost('deleteComponente', { compId: comp.ID });
       fecharModal('modalComponente');
-      carregarDados();
+      await carregarDados();
     }
 
     function excluirCadastroDoModal() {
@@ -1738,7 +1864,7 @@
         return abrirAvisoModal(res.error || 'Erro ao salvar componente.', 'Erro');
       }
       fecharModal('modalComponente');
-      carregarDados();
+      await carregarDados();
     }
 
     function renderMapa() {
@@ -1811,15 +1937,25 @@
         if (novaDama) await apiPost('moverComponenteNoMapa', { idComponente: novaDama, novaPosicao: pos });
       }
       fecharModal('modalMapaCell');
-      carregarDados();
+      await carregarDados();
     }
 
     function renderDisciplina() {
+      const faltasPorComp = {};
+      STATE.frequencia.forEach(f => {
+        const st = String(f.StatusPresenca || '');
+        if (st === 'Falta Injustificada' || st === 'Falta Justificada') {
+          const cid = String(f.ID_Componente);
+          if (!faltasPorComp[cid]) faltasPorComp[cid] = [];
+          faltasPorComp[cid].push(f);
+        }
+      });
+
       const criticos = STATE.componentes
-        .filter(c => Number(c.FaltasInjustificadas) >= 1 || c.Status !== 'Ativo');
+        .filter(c => (faltasPorComp[String(c.ID)] && faltasPorComp[String(c.ID)].length > 0) || Number(c.FaltasInjustificadas) >= 1 || c.Status !== 'Ativo');
 
       if (criticos.length === 0) {
-        document.getElementById('listaDisciplina').innerHTML = '<p>Nenhuma pendência disciplinar no momento.</p>';
+        document.getElementById('listaDisciplina').innerHTML = '<p>Nenhuma falta ou pendência disciplinar registrada no momento.</p>';
         return;
       }
 
@@ -1830,18 +1966,37 @@
           const limite = Number(c.FaltasInjustificadas) >= 3;
           const bloqueado = c.Status === 'Bloqueado' || c.Status === 'Suspenso';
           const foto = c.FotoThumb || './logo-512.png';
+          const regsFalta = faltasPorComp[String(c.ID)] || [];
+
+          const historicoHtml = regsFalta.length > 0
+            ? `<div class="faltas-historico-lista">${regsFalta.map(r => {
+                const regId = String(r.ID_Registro || r.ID || '');
+                const ensLabel = obterTituloEnsaio(r.ID_Ensaio);
+                const detJust = r.TipoJustificativa ? ` • ${r.TipoJustificativa}` : '';
+                return `<div class="falta-registro-chip">
+                  <span><strong>${r.StatusPresenca}</strong> — ${ensLabel}${detJust}</span>
+                  <span style="display:inline-flex; gap:6px;">
+                    <button type="button" class="btn btn-light btn-sm" style="padding:3px 8px; min-height:28px; font-size:0.72rem;" data-reg-id="${regId}" onclick="abrirModalEditarFaltaPorId(this.dataset.regId)">✏️ Editar</button>
+                    <button type="button" class="btn btn-danger btn-sm" style="padding:3px 8px; min-height:28px; font-size:0.72rem;" data-reg-id="${regId}" onclick="confirmarExcluirFaltaPorId(this.dataset.regId)">🗑️ Excluir</button>
+                  </span>
+                </div>`;
+              }).join('')}</div>`
+            : '';
+
           const btnAcao = bloqueado
             ? `<button type="button" class="btn btn-blue btn-sm" data-comp-id="${c.ID}" onclick="abrirModalDisciplina(this.dataset.compId, 'DESBLOQUEAR')">🔓 Desbloquear</button>`
             : `<button type="button" class="btn btn-primary btn-sm" data-comp-id="${c.ID}" onclick="abrirModalDisciplina(this.dataset.compId, 'APLICAR')">⚖️ Aplicar Medida</button>`;
+
           return `<div class="card-row-item ${estilo.cardClass}" style="${limite ? 'outline:2px solid #DC2626;' : ''}">
             <div class="card-row-main">
               <img src="${foto}" onerror="this.src='./logo-512.png'" alt="${c.NomeCompleto}" class="card-row-avatar">
-              <div style="min-width:0;">
+              <div style="min-width:0; flex:1;">
                 <strong style="font-size:0.96rem;">${c.NomeCompleto}</strong> <span class="badge st-${c.Status}">${c.Status}</span>
                 <div class="role-muted" style="font-size:0.8rem; margin-top:3px;">
                   ${c.Papel} • Faltas sem justificativa: <strong style="color:#B91C1C;">${c.FaltasInjustificadas} / 3</strong>
                   ${Number(c.TaxaPendente) > 0 ? ` • Taxa pendente: <strong>R$ ${Number(c.TaxaPendente).toFixed(2)}</strong>` : ''}
                 </div>
+                ${historicoHtml}
               </div>
             </div>
             <div class="card-row-actions">${btnAcao}</div>
@@ -1893,7 +2048,7 @@
         });
       }
       fecharModal('modalDisciplina');
-      carregarDados();
+      await carregarDados();
     }
 
     async function gerarRelatorioPDF() {
@@ -1932,6 +2087,7 @@
     }
 
     popularSelectPosicoes();
+    configurarAutoSync();
     carregarDados();
 
     if ('serviceWorker' in navigator) {
