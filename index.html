@@ -210,6 +210,32 @@
       min-height: 40px;
     }
 
+    .mens-meses-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .mens-mes-btn {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 2px solid #1B3B96;
+      background: #FFFFFF;
+      color: #1B3B96;
+      font-weight: 800;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .mens-mes-btn.active {
+      background: #1B3B96;
+      color: #F5C419;
+    }
+    .mens-pagos-box {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 2px dashed #CBD5E1;
+    }
+
     .nav-bar {
       padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
       overflow-x: auto;
@@ -282,7 +308,8 @@
         grid-template-columns: 1fr;
         gap: 12px;
       }
-      #listaChamadaManual .card-row-item {
+      #listaChamadaManual .card-row-item,
+      #listaMensPendentes .card-row-item {
         flex-direction: row;
         flex-wrap: nowrap;
         align-items: center;
@@ -291,16 +318,19 @@
         gap: 8px;
         border-radius: 10px;
       }
-      #listaChamadaManual .card-row-main {
+      #listaChamadaManual .card-row-main,
+      #listaMensPendentes .card-row-main {
         gap: 9px;
         flex: 1 1 auto;
       }
-      #listaChamadaManual .card-row-avatar {
+      #listaChamadaManual .card-row-avatar,
+      #listaMensPendentes .card-row-avatar {
         width: 52px;
         height: 52px;
         border-radius: 9px;
       }
-      #listaChamadaManual .checkin-nome {
+      #listaChamadaManual .checkin-nome,
+      #listaMensPendentes .checkin-nome {
         font-size: 0.86rem !important;
         line-height: 1.2;
         display: block;
@@ -308,7 +338,8 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      #listaChamadaManual .checkin-meta {
+      #listaChamadaManual .checkin-meta,
+      #listaMensPendentes .checkin-meta {
         font-size: 0.71rem !important;
         line-height: 1.25;
         margin-top: 1px !important;
@@ -319,12 +350,14 @@
         padding: 1px 6px;
         margin-top: 3px;
       }
-      #listaChamadaManual .card-row-actions {
+      #listaChamadaManual .card-row-actions,
+      #listaMensPendentes .card-row-actions {
         flex-direction: column;
         width: auto;
         gap: 4px;
       }
-      #listaChamadaManual .card-row-actions .btn {
+      #listaChamadaManual .card-row-actions .btn,
+      #listaMensPendentes .card-row-actions .btn {
         min-height: 30px;
         padding: 4px 8px;
         font-size: 0.72rem;
@@ -392,7 +425,7 @@
     <section id="tab-checkin" class="tab-section">
       <div class="kpi-grid">
         <div class="kpi-box"><div class="kpi-val" style="color:var(--luar-azul);" id="kpiTotal">0</div><div class="kpi-lbl">Componentes</div></div>
-        <div class="kpi-box"><div class="kpi-val" style="color:#15803D;" id="kpiCasais">0</div><div class="kpi-lbl">Casais no Mapa</div></div>
+        <div class="kpi-box"><div class="kpi-val" style="color:#15803D;" id="kpiPagosMes">0</div><div class="kpi-lbl" id="kpiPagosMesLbl">Pagos (Jan/27)</div></div>
         <div class="kpi-box"><div class="kpi-val" style="color:#D97706;" id="kpiAlertas">0</div><div class="kpi-lbl">Alerta (3+ Faltas)</div></div>
         <div class="kpi-box"><div class="kpi-val" style="color:var(--luar-terracota);" id="kpiBloqueados">0</div><div class="kpi-lbl">Bloqueados/Susp.</div></div>
       </div>
@@ -522,16 +555,76 @@
       </div>
     </section>
 
-    <section id="tab-mapa" class="tab-section hidden">
+    <section id="tab-mensalidades" class="tab-section hidden">
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">🗺️ MAPA DE FORMAÇÃO (Colunas A–F × Linhas 1–12)</h2>
-            <small style="color:#57534E;">Toque em qualquer célula para alocar, trocar ou formar casal automaticamente.</small>
+            <h2 class="card-title">Mensalidades</h2>
+            <small id="mensResumoSubtitulo" style="color:#57534E; font-weight:700;">Valor padrão: R$ 25,00 • Referência: Janeiro a Junho de 2027</small>
           </div>
-          <button type="button" class="btn btn-blue" onclick="exportarMapaPDF()">📄 Exportar MAPA em PDF</button>
+          <div class="field" style="min-width:190px; margin:0;">
+            <label style="font-size:0.74rem;">Mês de Referência (Jan–Jun/2027)</label>
+            <select id="selectMesMensalidade" onchange="selecionarMesMensalidade(this.value)">
+              <option value="2027-01">Janeiro/2027</option>
+              <option value="2027-02">Fevereiro/2027</option>
+              <option value="2027-03">Março/2027</option>
+              <option value="2027-04">Abril/2027</option>
+              <option value="2027-05">Maio/2027</option>
+              <option value="2027-06">Junho/2027</option>
+            </select>
+          </div>
         </div>
-        <div class="mapa-scroll"><table class="mapa-table" id="tabelaMapa"></table></div>
+
+        <div class="mens-meses-bar" id="barraMesesMensalidade">
+          <button type="button" class="mens-mes-btn active" data-mes="2027-01" onclick="selecionarMesMensalidade('2027-01')">Jan/27</button>
+          <button type="button" class="mens-mes-btn" data-mes="2027-02" onclick="selecionarMesMensalidade('2027-02')">Fev/27</button>
+          <button type="button" class="mens-mes-btn" data-mes="2027-03" onclick="selecionarMesMensalidade('2027-03')">Mar/27</button>
+          <button type="button" class="mens-mes-btn" data-mes="2027-04" onclick="selecionarMesMensalidade('2027-04')">Abr/27</button>
+          <button type="button" class="mens-mes-btn" data-mes="2027-05" onclick="selecionarMesMensalidade('2027-05')">Mai/27</button>
+          <button type="button" class="mens-mes-btn" data-mes="2027-06" onclick="selecionarMesMensalidade('2027-06')">Jun/27</button>
+        </div>
+
+        <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr); margin-bottom:14px;">
+          <div class="kpi-box">
+            <div class="kpi-val" style="color:#D97706;" id="mensQtdPendentes">0</div>
+            <div class="kpi-lbl">Pendentes no Mês</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-val" style="color:#15803D;" id="mensQtdPagos">0</div>
+            <div class="kpi-lbl">Pagos no Mês</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-val" style="color:#1B3B96;" id="mensTotalArrecadado">R$ 0,00</div>
+            <div class="kpi-lbl">Arrecadado no Mês</div>
+          </div>
+        </div>
+
+        <div class="checkin-filter-grid">
+          <div class="field" style="margin:0;">
+            <label>Buscar Componente Pendente (Nome, Apelido, CPF ou Papel)</label>
+            <input type="text" id="buscaMensalidade" placeholder="Digite nome, apelido ou CPF..." oninput="renderMensalidades()">
+          </div>
+          <div class="field" style="margin:0;">
+            <label>Filtrar por Papel</label>
+            <select id="filtroMensPapel" onchange="renderMensalidades()">
+              <option value="TODOS">Todos os Papéis</option>
+              <option value="Dama">Dama</option>
+              <option value="Cavalheiro">Cavalheiro</option>
+              <option value="Teatro">Teatro</option>
+              <option value="Produção">Produção</option>
+              <option value="Coordenação">Coordenação</option>
+              <option value="Diretoria">Diretoria</option>
+              <option value="Presidente">Presidente</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="listaMensPendentes"></div>
+
+        <div class="mens-pagos-box">
+          <h3 class="card-title" style="font-size:1rem; margin-bottom:10px;">✅ Já Pagaram Neste Mês</h3>
+          <div id="listaMensPagos"></div>
+        </div>
       </div>
     </section>
 
@@ -550,10 +643,49 @@
 
     <section id="tab-relatorios" class="tab-section hidden">
       <div class="card">
-        <div class="card-header"><h2 class="card-title">📊 Relatórios de Frequência em PDF</h2></div>
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">📊 Relatórios Completos & Dinâmicos em PDF</h2>
+            <small style="color:#57534E; font-weight:700;">Combine período de ensaios (data inicial e final) e pagamento de mensalidades (Jan–Jun/2027).</small>
+          </div>
+        </div>
         <div class="form-grid">
-          <div class="field"><label>Filtrar por Mês</label><input type="month" id="relMes"></div>
-          <div class="field"><label>Ensaio Específico</label><select id="relEnsaio"><option value="TODOS">Todos os Ensaios</option></select></div>
+          <div class="field">
+            <label>Data Inicial dos Ensaios</label>
+            <input type="date" id="relDataInicial">
+          </div>
+          <div class="field">
+            <label>Data Final dos Ensaios</label>
+            <input type="date" id="relDataFinal">
+          </div>
+          <div class="field">
+            <label>Conteúdo do Relatório</label>
+            <select id="relTipo">
+              <option value="COMPLETO">Completo (Frequência + Mensalidades)</option>
+              <option value="FREQUENCIA">Apenas Frequência</option>
+              <option value="MENSALIDADES">Apenas Mensalidades</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Mês da Mensalidade</label>
+            <select id="relMesMensalidade">
+              <option value="">Todos (Jan–Jun/2027)</option>
+              <option value="2027-01">Janeiro/2027</option>
+              <option value="2027-02">Fevereiro/2027</option>
+              <option value="2027-03">Março/2027</option>
+              <option value="2027-04">Abril/2027</option>
+              <option value="2027-05">Maio/2027</option>
+              <option value="2027-06">Junho/2027</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Situação da Mensalidade</label>
+            <select id="relStatusMensalidade">
+              <option value="TODOS">Todos (Pagos e Pendentes)</option>
+              <option value="PAGO">Apenas Pagos</option>
+              <option value="PENDENTE">Apenas Pendentes</option>
+            </select>
+          </div>
           <div class="field">
             <label>Papel</label>
             <select id="relPapel">
@@ -568,7 +700,7 @@
             </select>
           </div>
           <div class="field">
-            <label>Status</label>
+            <label>Status do Componente</label>
             <select id="relStatus">
               <option value="TODOS">Todos</option>
               <option value="Ativo">Ativo</option>
@@ -588,7 +720,10 @@
             </select>
           </div>
         </div>
-        <div style="margin-top:14px;"><button type="button" class="btn btn-primary" onclick="gerarRelatorioPDF()">📥 Gerar e Baixar Relatório PDF</button></div>
+        <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" id="btnGerarRelatorioPdf" class="btn btn-primary" onclick="gerarRelatorioPDF()">📥 Gerar e Baixar Relatório PDF</button>
+          <button type="button" class="btn btn-light" onclick="limparFiltrosRelatorio()">🧹 Limpar Filtros</button>
+        </div>
       </div>
     </section>
   </main>
@@ -597,7 +732,7 @@
     <button type="button" class="nav-item active" onclick="mudarAba('checkin', this)"><span>📷</span><span>Check-in</span></button>
     <button type="button" class="nav-item" onclick="mudarAba('frequencia', this)"><span>✅</span><span>Frequência</span></button>
     <button type="button" class="nav-item" onclick="mudarAba('componentes', this)"><span>👥</span><span>Elenco</span></button>
-    <button type="button" class="nav-item" onclick="mudarAba('mapa', this)"><span>🗺️</span><span>MAPA</span></button>
+    <button type="button" class="nav-item" onclick="mudarAba('mensalidades', this)"><span>💵</span><span>•</span></button>
     <button type="button" class="nav-item" onclick="mudarAba('disciplina', this)"><span>⚠️</span><span>Faltas</span></button>
     <button type="button" class="nav-item" onclick="mudarAba('relatorios', this)"><span>📄</span><span>Relatórios</span></button>
   </nav>
@@ -660,8 +795,8 @@
               <input type="text" id="compBairro">
             </div>
             <div class="field">
-              <label>Posição no MAPA</label>
-              <select id="compPosicao"><option value="">Sem posição definida</option></select>
+              <label>Referência / Formação</label>
+              <input type="text" id="compPosicao" placeholder="Opcional">
             </div>
           </div>
           <div class="field" style="margin-top:12px;">
@@ -716,24 +851,6 @@
         <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
           <button type="button" class="btn btn-light" onclick="fecharModal('modalFalta')">Cancelar</button>
           <button type="button" id="btnConfirmarFalta" class="btn btn-primary" onclick="confirmarRegistroFalta()">Confirmar Falta</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div id="modalMapaCell" class="modal-backdrop">
-    <div class="modal-box">
-      <div class="modal-head">
-        <h3 class="card-title" id="tituloModalMapa">Posição A1</h3>
-        <button type="button" class="modal-close-btn" onclick="fecharModal('modalMapaCell')">✕</button>
-      </div>
-      <div class="modal-body">
-        <input type="hidden" id="mapaPosicaoAtual">
-        <div class="field" style="margin-bottom:12px;"><label>♂ Cavalheiro</label><select id="mapaSelectCavalheiro"></select></div>
-        <div class="field" style="margin-bottom:14px;"><label>♀ Dama</label><select id="mapaSelectDama"></select></div>
-        <div style="display:flex; justify-content:flex-end; gap:8px;">
-          <button type="button" class="btn btn-light" onclick="fecharModal('modalMapaCell')">Cancelar</button>
-          <button type="button" id="btnSalvarMapa" class="btn btn-primary" onclick="salvarPosicaoMapaModal()">Salvar Posição</button>
         </div>
       </div>
     </div>
@@ -833,11 +950,21 @@
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
   <script src="./config.js"></script>
   <script>
+    const MESES_2027 = [
+      { chave: '2027-01', curto: 'Jan/27', nome: 'Janeiro/2027' },
+      { chave: '2027-02', curto: 'Fev/27', nome: 'Fevereiro/2027' },
+      { chave: '2027-03', curto: 'Mar/27', nome: 'Março/2027' },
+      { chave: '2027-04', curto: 'Abr/27', nome: 'Abril/2027' },
+      { chave: '2027-05', curto: 'Mai/27', nome: 'Maio/2027' },
+      { chave: '2027-06', curto: 'Jun/27', nome: 'Junho/2027' }
+    ];
+
     const STATE = {
       componentes: [],
       ensaios: [],
       frequencia: [],
-      mapa: [],
+      mensalidades: [],
+      mesMensalidadeAtual: '2027-01',
       configs: {},
       fotoTempBase64: '',
       qrScanner: null,
@@ -896,6 +1023,15 @@
         headerColor: '#78350F'
       }
     };
+
+    function getValorMensalidadePadrao() {
+      const v = Number((STATE.configs && STATE.configs.VALOR_MENSALIDADE) || 25);
+      return (!Number.isNaN(v) && v > 0) ? v : 25.00;
+    }
+
+    function getMesInfo(chave) {
+      return MESES_2027.find(m => m.chave === chave) || MESES_2027[0];
+    }
 
     function getPapelStyle(papel) {
       return ESTILO_PAPEL[papel] || {
@@ -1054,7 +1190,7 @@
       renderListaChamadaManual();
       renderAbaFrequencia();
       renderComponentes();
-      renderMapa();
+      renderMensalidades();
       renderDisciplina();
     }
 
@@ -1170,7 +1306,11 @@
           ID_Registro: f.ID_Registro || f.ID || '',
           _chaveReg: getChaveRegistroFreq(f, idx)
         }));
-        STATE.mapa = res.mapa || [];
+        STATE.mensalidades = (res.mensalidades || []).map(m => ({
+          ...m,
+          MesReferencia: String(m.MesReferencia || '').slice(0, 7),
+          Valor: Number(m.Valor) || getValorMensalidadePadrao()
+        }));
         STATE.configs = res.configs || {};
 
         const horaAtual = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -1206,29 +1346,267 @@
       }
       if (nome !== 'checkin') pararLeitorQR();
       if (nome === 'frequencia') renderAbaFrequencia();
+      if (nome === 'mensalidades') renderMensalidades();
       if (nome === 'disciplina') renderDisciplina();
     }
 
     function atualizarKPIs() {
+      const mesAtual = STATE.mesMensalidadeAtual || '2027-01';
+      const mesInfo = getMesInfo(mesAtual);
+      const pagosMes = STATE.mensalidades.filter(
+        m => String(m.MesReferencia) === mesAtual && String(m.StatusPagamento) === 'Pago'
+      ).length;
+
       document.getElementById('kpiTotal').textContent = STATE.componentes.length;
-      document.getElementById('kpiCasais').textContent = STATE.mapa.filter(m => m.ID_Cavalheiro && m.ID_Dama).length;
+      document.getElementById('kpiPagosMes').textContent = pagosMes;
+      document.getElementById('kpiPagosMesLbl').textContent = `Pagos (${mesInfo.curto})`;
       document.getElementById('kpiAlertas').textContent = STATE.componentes.filter(c => Number(c.FaltasInjustificadas) >= 3).length;
       document.getElementById('kpiBloqueados').textContent = STATE.componentes.filter(c => c.Status === 'Bloqueado' || c.Status === 'Suspenso').length;
+    }
+
+    function selecionarMesMensalidade(mesChave) {
+      STATE.mesMensalidadeAtual = mesChave;
+      const sel = document.getElementById('selectMesMensalidade');
+      if (sel && sel.value !== mesChave) sel.value = mesChave;
+      document.querySelectorAll('.mens-mes-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.mes === mesChave);
+      });
+      atualizarKPIs();
+      renderMensalidades();
+    }
+
+    function renderMensalidades() {
+      const mesAtual = STATE.mesMensalidadeAtual || '2027-01';
+      const mesInfo = getMesInfo(mesAtual);
+      const valorPadrao = getValorMensalidadePadrao();
+      const termo = String((document.getElementById('buscaMensalidade') && document.getElementById('buscaMensalidade').value) || '').trim().toLowerCase();
+      const termoDigitos = limparCpfJs(termo);
+      const papelFiltro = (document.getElementById('filtroMensPapel') && document.getElementById('filtroMensPapel').value) || 'TODOS';
+
+      const subEl = document.getElementById('mensResumoSubtitulo');
+      if (subEl) {
+        subEl.textContent = `Mensalidade: R$ ${valorPadrao.toFixed(2).replace('.', ',')} • ${mesInfo.nome} (Jan a Jun/2027)`;
+      }
+
+      const pagosDoMesMap = {};
+      STATE.mensalidades.forEach(m => {
+        if (String(m.MesReferencia) === mesAtual && String(m.StatusPagamento) === 'Pago') {
+          pagosDoMesMap[String(m.ID_Componente)] = m;
+        }
+      });
+
+      const todosPagosMes = STATE.componentes.filter(c => Boolean(pagosDoMesMap[String(c.ID)]));
+      const todosPendentesMes = STATE.componentes.filter(c => !pagosDoMesMap[String(c.ID)]);
+
+      let totalArrecadado = 0;
+      todosPagosMes.forEach(c => {
+        const reg = pagosDoMesMap[String(c.ID)];
+        totalArrecadado += Number((reg && reg.Valor) || valorPadrao);
+      });
+
+      const elPend = document.getElementById('mensQtdPendentes');
+      const elPagos = document.getElementById('mensQtdPagos');
+      const elTotal = document.getElementById('mensTotalArrecadado');
+      if (elPend) elPend.textContent = String(todosPendentesMes.length);
+      if (elPagos) elPagos.textContent = String(todosPagosMes.length);
+      if (elTotal) elTotal.textContent = `R$ ${totalArrecadado.toFixed(2).replace('.', ',')}`;
+
+      const pendentesFiltrados = todosPendentesMes.filter(c => {
+        if (papelFiltro !== 'TODOS' && String(c.Papel || '') !== papelFiltro) return false;
+        if (!termo) return true;
+        return String(c.NomeCompleto || '').toLowerCase().includes(termo) ||
+               String(c.Apelido || '').toLowerCase().includes(termo) ||
+               String(c.Papel || '').toLowerCase().includes(termo) ||
+               (termoDigitos && limparCpfJs(c.CPF).includes(termoDigitos));
+      });
+
+      const listaPendEl = document.getElementById('listaMensPendentes');
+      if (listaPendEl) {
+        if (STATE.componentes.length === 0) {
+          listaPendEl.innerHTML = '<p style="font-size:0.85rem; color:#57534E;">Nenhum componente cadastrado ainda.</p>';
+        } else if (todosPendentesMes.length === 0) {
+          listaPendEl.innerHTML = `<div style="padding:14px; background:#ECFDF5; border:1px solid #A7F3D0; color:#065F46; border-radius:10px; font-weight:700; font-size:0.86rem;">✅ Todos os componentes já pagaram a mensalidade de ${mesInfo.nome}!</div>`;
+        } else if (pendentesFiltrados.length === 0) {
+          listaPendEl.innerHTML = '<p style="font-size:0.85rem; color:#57534E;">Nenhum componente pendente encontrado com esse filtro.</p>';
+        } else {
+          const gruposPend = agruparPorPapelEmOrdem(pendentesFiltrados);
+          listaPendEl.innerHTML = gruposPend.map(grp => {
+            const estilo = getPapelStyle(grp.papel);
+            const itensHtml = grp.itens.map(c => {
+              const foto = c.FotoThumb || './logo-512.png';
+              const trava = `mens::${mesAtual}::${String(c.ID)}`;
+              const ocupado = STATE.lancamentosEmAndamento.has(trava);
+              return `<div class="card-row-item ${estilo.cardClass}">
+                <div class="card-row-main">
+                  <img src="${foto}" onerror="this.src='./logo-512.png'" alt="${c.NomeCompleto}" class="card-row-avatar">
+                  <div style="min-width:0;">
+                    <strong class="checkin-nome" style="font-size:0.96rem;">${c.NomeCompleto}</strong>
+                    <div class="role-muted checkin-meta" style="font-size:0.8rem; margin-top:2px;">${c.Apelido ? '"' + c.Apelido + '" • ' : ''}${c.Papel} • ${mesInfo.curto}: <strong>R$ ${valorPadrao.toFixed(2).replace('.', ',')}</strong></div>
+                  </div>
+                </div>
+                <div class="card-row-actions">
+                  <button type="button" class="btn btn-blue btn-sm" ${ocupado ? 'disabled' : ''} data-comp-id="${c.ID}" onclick="darBaixaMensalidade(this.dataset.compId)">${ocupado ? '⏳ Salvando...' : '💵 Dar Baixa (R$ 25)'}</button>
+                </div>
+              </div>`;
+            }).join('');
+
+            return `<div class="role-group-block">
+              <div class="role-group-title" style="background:${estilo.headerBg}; color:${estilo.headerColor};">
+                <span>${estilo.label}</span>
+                <span>${grp.itens.length}</span>
+              </div>
+              ${itensHtml}
+            </div>`;
+          }).join('');
+        }
+      }
+
+      const listaPagosEl = document.getElementById('listaMensPagos');
+      if (listaPagosEl) {
+        if (todosPagosMes.length === 0) {
+          listaPagosEl.innerHTML = `<p style="font-size:0.84rem; color:#57534E;">Nenhuma mensalidade paga registrada em ${mesInfo.nome} até o momento.</p>`;
+        } else {
+          const gruposPagos = agruparPorPapelEmOrdem(todosPagosMes);
+          listaPagosEl.innerHTML = gruposPagos.map(grp => {
+            const estilo = getPapelStyle(grp.papel);
+            const itensHtml = grp.itens.map(c => {
+              const reg = pagosDoMesMap[String(c.ID)];
+              const valPago = Number((reg && reg.Valor) || valorPadrao);
+              const dataPag = (reg && reg.DataPagamento) ? ` • ${reg.DataPagamento}` : '';
+              const foto = c.FotoThumb || './logo-512.png';
+              return `<div class="card-row-item ${estilo.cardClass}">
+                <div class="card-row-main">
+                  <img src="${foto}" onerror="this.src='./logo-512.png'" alt="${c.NomeCompleto}" class="card-row-avatar">
+                  <div style="min-width:0;">
+                    <strong style="font-size:0.95rem;">${c.NomeCompleto}</strong>
+                    <div class="role-muted" style="font-size:0.78rem; margin-top:2px;">${c.Papel} • Pago R$ ${valPago.toFixed(2).replace('.', ',')}${dataPag}</div>
+                  </div>
+                </div>
+                <div class="card-row-actions">
+                  <span class="badge st-Ativo">Pago</span>
+                  <button type="button" class="btn btn-light btn-sm" data-comp-id="${c.ID}" onclick="estornarMensalidadeComp(this.dataset.compId)">↩️ Estornar</button>
+                </div>
+              </div>`;
+            }).join('');
+
+            return `<div class="role-group-block">
+              <div class="role-group-title" style="background:${estilo.headerBg}; color:${estilo.headerColor};">
+                <span>${estilo.label}</span>
+                <span>${grp.itens.length}</span>
+              </div>
+              ${itensHtml}
+            </div>`;
+          }).join('');
+        }
+      }
+    }
+
+    async function darBaixaMensalidade(compId) {
+      const comp = buscarComponenteExato(compId);
+      const mesAtual = STATE.mesMensalidadeAtual || '2027-01';
+      const mesInfo = getMesInfo(mesAtual);
+      const valorPadrao = getValorMensalidadePadrao();
+      if (!comp) return;
+
+      const trava = `mens::${mesAtual}::${String(comp.ID)}`;
+      if (STATE.lancamentosEmAndamento.has(trava)) return;
+      STATE.lancamentosEmAndamento.add(trava);
+
+      const snapshotMens = JSON.parse(JSON.stringify(STATE.mensalidades));
+      const hojeStr = new Date().toISOString().slice(0, 10);
+
+      STATE.mensalidades = STATE.mensalidades.filter(
+        m => !(String(m.ID_Componente) === String(comp.ID) && String(m.MesReferencia) === mesAtual)
+      );
+      STATE.mensalidades.push({
+        ID_Mensalidade: 'MENS-LOCAL-' + Date.now(),
+        ID_Componente: comp.ID,
+        NomeComponente: comp.NomeCompleto,
+        Papel: comp.Papel,
+        MesReferencia: mesAtual,
+        Valor: valorPadrao,
+        StatusPagamento: 'Pago',
+        DataPagamento: hojeStr,
+        FormaPagamento: 'PIX / Dinheiro'
+      });
+      reRenderizarVisoesPrincipais();
+      document.getElementById('statusTopo').textContent = `Mensalidade (${mesInfo.curto}) baixada para "${comp.NomeCompleto}".`;
+
+      try {
+        const res = await executarAcaoPlanilha('registrarMensalidade', {
+          idComponente: comp.ID,
+          mesReferencia: mesAtual,
+          valor: valorPadrao,
+          statusPagamento: 'Pago',
+          dataPagamento: hojeStr,
+          formaPagamento: 'PIX / Dinheiro'
+        }, 'Erro ao registrar mensalidade na planilha.');
+        if (res && res.mensalidade) {
+          STATE.mensalidades = STATE.mensalidades.filter(
+            m => !(String(m.ID_Componente) === String(comp.ID) && String(m.MesReferencia) === mesAtual)
+          );
+          STATE.mensalidades.push(res.mensalidade);
+          reRenderizarVisoesPrincipais();
+        }
+      } catch (err) {
+        STATE.mensalidades = snapshotMens;
+        reRenderizarVisoesPrincipais();
+        abrirAvisoModal(err.message, 'Erro ao Dar Baixa');
+      } finally {
+        STATE.lancamentosEmAndamento.delete(trava);
+      }
+    }
+
+    async function estornarMensalidadeComp(compId) {
+      const comp = buscarComponenteExato(compId);
+      const mesAtual = STATE.mesMensalidadeAtual || '2027-01';
+      const mesInfo = getMesInfo(mesAtual);
+      if (!comp) return;
+
+      const ok = await abrirConfirmModal({
+        titulo: 'Estornar Mensalidade',
+        mensagem: `Deseja estornar o pagamento de ${mesInfo.nome} de "${comp.NomeCompleto}"? Ele voltará para a lista de pendentes do mês.`,
+        icone: '↩️',
+        tipo: 'info',
+        textoOk: 'Estornar',
+        classeOk: 'btn-primary'
+      });
+      if (!ok) return;
+
+      const trava = `estMens::${mesAtual}::${String(comp.ID)}`;
+      if (STATE.lancamentosEmAndamento.has(trava)) return;
+      STATE.lancamentosEmAndamento.add(trava);
+
+      const snapshotMens = JSON.parse(JSON.stringify(STATE.mensalidades));
+      STATE.mensalidades = STATE.mensalidades.filter(
+        m => !(String(m.ID_Componente) === String(comp.ID) && String(m.MesReferencia) === mesAtual)
+      );
+      reRenderizarVisoesPrincipais();
+
+      try {
+        await executarAcaoPlanilha('estornarMensalidade', {
+          idComponente: comp.ID,
+          mesReferencia: mesAtual
+        }, 'Erro ao estornar mensalidade na planilha.');
+      } catch (err) {
+        STATE.mensalidades = snapshotMens;
+        reRenderizarVisoesPrincipais();
+        abrirAvisoModal(err.message, 'Erro ao Estornar');
+      } finally {
+        STATE.lancamentosEmAndamento.delete(trava);
+      }
     }
 
     function popularEnsaios(ensaioPreferidoId) {
       const sel1 = document.getElementById('selectEnsaioAtivo');
       const selFreq = document.getElementById('selectEnsaioFrequencia');
-      const sel2 = document.getElementById('relEnsaio');
       const atual = ensaioPreferidoId || sel1.value || selFreq.value;
       sel1.innerHTML = '';
       selFreq.innerHTML = '';
-      sel2.innerHTML = '<option value="TODOS">Todos os Ensaios</option>';
       STATE.ensaios.forEach(e => {
         const opt = `<option value="${e.ID_Ensaio}">${e.Data} — ${e.Titulo} (${e.Status || 'Aberto'})</option>`;
         sel1.innerHTML += opt;
         selFreq.innerHTML += opt;
-        sel2.innerHTML += opt;
       });
       if (atual && STATE.ensaios.some(e => String(e.ID_Ensaio) === String(atual))) {
         sel1.value = atual;
@@ -1313,7 +1691,7 @@
               <img src="${foto}" onerror="this.src='./logo-512.png'" alt="${c.NomeCompleto}" class="card-row-avatar">
               <div style="min-width:0;">
                 <strong style="font-size:0.96rem;">${c.NomeCompleto}</strong> ${c.Apelido ? '(' + c.Apelido + ')' : ''}
-                <div class="role-muted" style="font-size:0.8rem; margin-top:2px;">${c.Papel} • Mapa: <strong>${c.PosicaoMapa || '—'}</strong>${metodo}</div>
+                <div class="role-muted" style="font-size:0.8rem; margin-top:2px;">${c.Papel}${metodo}</div>
               </div>
             </div>
             <span class="badge st-Ativo">Presente</span>
@@ -1429,16 +1807,6 @@
       } finally {
         STATE.lancamentosEmAndamento.delete(trava);
       }
-    }
-
-    function popularSelectPosicoes() {
-      const sel = document.getElementById('compPosicao');
-      sel.innerHTML = '<option value="">Sem posição definida</option>';
-      ['A','B','C','D','E','F'].forEach(col => {
-        for (let linha = 1; linha <= 12; linha++) {
-          sel.innerHTML += `<option value="${col}${linha}">${col}${linha}</option>`;
-        }
-      });
     }
 
     function toggleLeitorQR() {
@@ -1623,7 +1991,7 @@
               <img src="${foto}" onerror="this.src='./logo-512.png'" alt="${c.NomeCompleto}" class="card-row-avatar">
               <div style="min-width:0;">
                 <strong class="checkin-nome" style="font-size:0.96rem;">${c.NomeCompleto}</strong>
-                <div class="role-muted checkin-meta" style="font-size:0.8rem; margin-top:2px;">${c.Apelido ? '"' + c.Apelido + '" • ' : ''}${c.Papel} • Mapa: <strong>${c.PosicaoMapa || '—'}</strong> • Faltas: <strong>${c.FaltasInjustificadas}/3</strong></div>
+                <div class="role-muted checkin-meta" style="font-size:0.8rem; margin-top:2px;">${c.Apelido ? '"' + c.Apelido + '" • ' : ''}${c.Papel} • Faltas: <strong>${c.FaltasInjustificadas}/3</strong></div>
                 <div>${avisoHtml}</div>
               </div>
             </div>
@@ -1918,7 +2286,7 @@
               <div style="min-width:0; flex:1;">
                 <div style="font-weight:900; font-size:1rem; line-height:1.25;">${c.NomeCompleto}</div>
                 <div class="role-muted" style="font-size:0.8rem; margin-top:2px;">${c.Apelido ? '"' + c.Apelido + '" • ' : ''}${c.Papel} • ${idadeExib} anos</div>
-                <div style="font-size:0.78rem; margin-top:2px;">Mapa: <strong>${c.PosicaoMapa || 'A definir'}</strong> • ${c.Zona} (${c.Bairro || '—'})</div>
+                <div style="font-size:0.78rem; margin-top:2px;">${c.Zona || '—'} (${c.Bairro || '—'})</div>
                 <div class="role-muted" style="font-size:0.76rem; font-weight:800; margin-top:2px;">CPF: ${cpfTexto}</div>
               </div>
             </div>
@@ -2096,102 +2464,6 @@
       }
     }
 
-    function renderMapa() {
-      const mapObj = {};
-      STATE.mapa.forEach(m => { mapObj[String(m.Posicao).toUpperCase().trim()] = m; });
-      let html = `<thead><tr>
-        <th class="mapa-fila-header" style="width:62px;">LINHA</th>
-        <th class="mapa-fila-header">COLUNA A</th>
-        <th class="mapa-fila-header">COLUNA B</th>
-        <th class="mapa-fila-header">COLUNA C</th>
-        <th class="mapa-fila-header">COLUNA D</th>
-        <th class="mapa-fila-header">COLUNA E</th>
-        <th class="mapa-fila-header">COLUNA F</th>
-      </tr></thead><tbody>`;
-
-      for (let linha = 1; linha <= 12; linha++) {
-        html += `<tr><td class="mapa-fila-header">L${linha}</td>`;
-        ['A','B','C','D','E','F'].forEach(col => {
-          const pos = col + linha;
-          const cell = mapObj[pos] || {};
-          const casal = cell.ID_Cavalheiro && cell.ID_Dama;
-          const parcial = !casal && (cell.ID_Cavalheiro || cell.ID_Dama);
-          const cls = casal ? 'casal-ok' : (parcial ? 'parcial' : '');
-          html += `<td class="mapa-cell ${cls}" onclick="abrirModalMapa('${pos}')">
-            <div style="display:flex; justify-content:space-between; font-size:0.75rem; font-weight:900; color:var(--luar-roxo);">
-              <span>${pos}</span><span>${casal ? '★ Casal' : ''}</span>
-            </div>
-            <div style="font-size:0.76rem; color:#1E3A8A; font-weight:700; margin-top:4px;">♂ ${cell.NomeCavalheiro || '—'}</div>
-            <div style="font-size:0.76rem; color:#9D174D; font-weight:700; margin-top:2px;">♀ ${cell.NomeDama || '—'}</div>
-          </td>`;
-        });
-        html += '</tr>';
-      }
-      html += '</tbody>';
-      document.getElementById('tabelaMapa').innerHTML = html;
-    }
-
-    function abrirModalMapa(pos) {
-      document.getElementById('mapaPosicaoAtual').value = pos;
-      document.getElementById('tituloModalMapa').textContent = `Posição ${pos} — Formar / Ajustar Casal`;
-      const cell = STATE.mapa.find(m => m.Posicao === pos) || {};
-      const selCav = document.getElementById('mapaSelectCavalheiro');
-      const selDama = document.getElementById('mapaSelectDama');
-      selCav.innerHTML = '<option value="">— Vazio —</option>';
-      selDama.innerHTML = '<option value="">— Vazio —</option>';
-
-      STATE.componentes.filter(c => c.Papel === 'Cavalheiro').sort(ordenarAlfabetico).forEach(c => {
-        const lbl = (c.Apelido || c.NomeCompleto) + (c.PosicaoMapa ? ` (${c.PosicaoMapa})` : '');
-        selCav.innerHTML += `<option value="${c.ID}" ${String(cell.ID_Cavalheiro) === String(c.ID) ? 'selected' : ''}>${lbl}</option>`;
-      });
-      STATE.componentes.filter(c => c.Papel === 'Dama').sort(ordenarAlfabetico).forEach(c => {
-        const lbl = (c.Apelido || c.NomeCompleto) + (c.PosicaoMapa ? ` (${c.PosicaoMapa})` : '');
-        selDama.innerHTML += `<option value="${c.ID}" ${String(cell.ID_Dama) === String(c.ID) ? 'selected' : ''}>${lbl}</option>`;
-      });
-      document.getElementById('modalMapaCell').classList.add('open');
-    }
-
-    async function salvarPosicaoMapaModal() {
-      const pos = document.getElementById('mapaPosicaoAtual').value;
-      const trava = `mapa::${pos}`;
-      if (STATE.lancamentosEmAndamento.has(trava)) return;
-
-      const cell = STATE.mapa.find(m => m.Posicao === pos) || {};
-      const novoCav = document.getElementById('mapaSelectCavalheiro').value;
-      const novaDama = document.getElementById('mapaSelectDama').value;
-
-      STATE.lancamentosEmAndamento.add(trava);
-      const btn = document.getElementById('btnSalvarMapa');
-      if (btn) btn.disabled = true;
-
-      try {
-        if (String(cell.ID_Cavalheiro || '') !== novoCav) {
-          if (cell.ID_Cavalheiro && !novoCav) {
-            await executarAcaoPlanilha('moverComponenteNoMapa', { idComponente: cell.ID_Cavalheiro, novaPosicao: '' }, 'Erro ao remover cavalheiro do mapa na planilha.');
-          }
-          if (novoCav) {
-            await executarAcaoPlanilha('moverComponenteNoMapa', { idComponente: novoCav, novaPosicao: pos }, 'Erro ao alocar cavalheiro no mapa na planilha.');
-          }
-        }
-        if (String(cell.ID_Dama || '') !== novaDama) {
-          if (cell.ID_Dama && !novaDama) {
-            await executarAcaoPlanilha('moverComponenteNoMapa', { idComponente: cell.ID_Dama, novaPosicao: '' }, 'Erro ao remover dama do mapa na planilha.');
-          }
-          if (novaDama) {
-            await executarAcaoPlanilha('moverComponenteNoMapa', { idComponente: novaDama, novaPosicao: pos }, 'Erro ao alocar dama no mapa na planilha.');
-          }
-        }
-        fecharModal('modalMapaCell');
-        STATE.lancamentosEmAndamento.delete(trava);
-        await carregarDados(undefined, { silencioso: true });
-      } catch (err) {
-        abrirAvisoModal(err.message, 'Erro ao Salvar Posição');
-      } finally {
-        STATE.lancamentosEmAndamento.delete(trava);
-        if (btn) btn.disabled = false;
-      }
-    }
-
     function renderDisciplina() {
       const faltasPorComp = {};
       STATE.frequencia.forEach((f, idx) => {
@@ -2330,20 +2602,41 @@
       }
     }
 
-    async function gerarRelatorioPDF() {
-      const res = await apiPost('gerarPdfRelatorioFrequencia', {
-        mes: document.getElementById('relMes').value,
-        idEnsaio: document.getElementById('relEnsaio').value,
-        papel: document.getElementById('relPapel').value,
-        status: document.getElementById('relStatus').value,
-        zona: document.getElementById('relZona').value
-      });
-      if (res && res.ok) baixarBase64(res.base64, res.filename, 'application/pdf');
+    function limparFiltrosRelatorio() {
+      document.getElementById('relDataInicial').value = '';
+      document.getElementById('relDataFinal').value = '';
+      document.getElementById('relTipo').value = 'COMPLETO';
+      document.getElementById('relMesMensalidade').value = '';
+      document.getElementById('relStatusMensalidade').value = 'TODOS';
+      document.getElementById('relPapel').value = 'TODOS';
+      document.getElementById('relStatus').value = 'TODOS';
+      document.getElementById('relZona').value = 'TODAS';
     }
 
-    async function exportarMapaPDF() {
-      const res = await apiGet('gerarPdfMapaCompleto');
-      if (res && res.ok) baixarBase64(res.base64, res.filename, 'application/pdf');
+    async function gerarRelatorioPDF() {
+      const btn = document.getElementById('btnGerarRelatorioPdf');
+      if (btn) btn.disabled = true;
+      try {
+        const res = await apiPost('gerarPdfRelatorioFrequencia', {
+          dataInicial: document.getElementById('relDataInicial').value,
+          dataFinal: document.getElementById('relDataFinal').value,
+          tipoRelatorio: document.getElementById('relTipo').value,
+          mesMensalidade: document.getElementById('relMesMensalidade').value,
+          statusMensalidade: document.getElementById('relStatusMensalidade').value,
+          papel: document.getElementById('relPapel').value,
+          status: document.getElementById('relStatus').value,
+          zona: document.getElementById('relZona').value
+        });
+        if (res && res.ok) {
+          baixarBase64(res.base64, res.filename, 'application/pdf');
+        } else {
+          abrirAvisoModal((res && res.error) || 'Não foi possível gerar o PDF.', 'Relatório PDF');
+        }
+      } catch (err) {
+        abrirAvisoModal(err.message || 'Erro ao gerar relatório PDF.', 'Relatório PDF');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
     function baixarBase64(b64, filename, mime) {
@@ -2365,7 +2658,6 @@
       document.getElementById(id).classList.remove('open');
     }
 
-    popularSelectPosicoes();
     configurarAutoSync();
     carregarDados();
 
