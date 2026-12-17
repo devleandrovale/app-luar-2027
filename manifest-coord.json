@@ -1,9 +1,9 @@
 {
-  "id": "./index.html?app=coord",
+  "id": "./index.html",
   "name": "Luar do São João 2027 — Coordenação Administrativa",
-  "short_name": "LDSJ Coord.",
+  "short_name": "LDSJ 27",
   "description": "Painel da Coordenação, Ensaios, Mapa e Leitor QR — Luar do São João 2027",
-  "start_url": "./index.html?app=coord",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#F7EFE1",
