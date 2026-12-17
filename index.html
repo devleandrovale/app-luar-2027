@@ -177,6 +177,45 @@
       border-color: rgba(250, 250, 250, 0.2);
     }
 
+    .elenco-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #EFF6FF 0%, #FFFBEB 100%);
+      border: 1.5px solid #CBD5E1;
+    }
+    .elenco-toolbar-sub {
+      font-size: 0.8rem;
+      color: #475569;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .elenco-toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .elenco-btn-link {
+      background: #FEF08A !important;
+      color: #1E293B !important;
+      border: 1.5px solid #CA8A04 !important;
+      font-weight: 800 !important;
+      box-shadow: 0 2px 6px rgba(202, 138, 4, 0.18);
+    }
+    .elenco-btn-add {
+      background: linear-gradient(135deg, #1B3B96 0%, #2563EB 100%) !important;
+      color: #FFFFFF !important;
+      border: 1.5px solid #1E3A8A !important;
+      font-weight: 800 !important;
+      box-shadow: 0 3px 8px rgba(27, 59, 150, 0.25);
+    }
+
     .elenco-card {
       display: flex;
       flex-direction: column;
@@ -236,6 +275,19 @@
       border-top: 2px dashed #CBD5E1;
     }
 
+    .nav-item-mens .nav-icon-mens {
+      font-size: 1.32rem;
+      line-height: 1.05;
+      display: inline-block;
+      transform: scale(1.12);
+    }
+    .nav-item-mens .nav-label-mens {
+      font-size: 0.65rem;
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: 0.1px;
+    }
+
     .nav-bar {
       padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
       overflow-x: auto;
@@ -277,6 +329,21 @@
         flex-direction: column;
         align-items: stretch;
         gap: 10px;
+      }
+      .elenco-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 10px 12px;
+      }
+      .elenco-toolbar-actions {
+        width: 100%;
+        gap: 8px;
+      }
+      .elenco-toolbar-actions .btn {
+        flex: 1 1 150px;
+        justify-content: center;
+        min-height: 42px;
       }
       .kpi-grid {
         grid-template-columns: repeat(2, 1fr);
@@ -414,7 +481,6 @@
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
         <button id="btnInstallCoord" type="button" class="btn btn-gold btn-sm hidden" onclick="instalarPWA()">📲 Instalar App Coord.</button>
-        <button type="button" class="btn btn-purple btn-sm" onclick="copiarLinkAppComponenteGeral()">📱 Link App Componente</button>
         <button type="button" class="btn btn-light btn-sm" onclick="carregarDados(undefined, { silencioso: false })">🔄 Sincronizar Dados</button>
       </div>
     </div>
@@ -517,11 +583,14 @@
 
     <section id="tab-componentes" class="tab-section hidden">
       <div class="card">
-        <div class="card-header">
-          <h2 class="card-title">💃🕺 Elenco & Equipe</h2>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-gold" onclick="copiarLinkAppComponenteGeral()">📱 Link Geral App Componente</button>
-            <button type="button" class="btn btn-primary" onclick="abrirModalComponente()">+ Cadastrar Componente</button>
+        <div class="elenco-toolbar">
+          <div>
+            <h2 class="card-title">💃🕺 Elenco & Equipe</h2>
+            <div class="elenco-toolbar-sub">Gerencie cadastros, carteirinhas e o acesso dos componentes ao app.</div>
+          </div>
+          <div class="elenco-toolbar-actions">
+            <button type="button" class="btn elenco-btn-link" onclick="copiarLinkAppComponenteGeral()">📱 Link Geral App Componente</button>
+            <button type="button" class="btn elenco-btn-add" onclick="abrirModalComponente()">+ Cadastrar Componente</button>
           </div>
         </div>
 
@@ -732,7 +801,10 @@
     <button type="button" class="nav-item active" onclick="mudarAba('checkin', this)"><span>📷</span><span>Check-in</span></button>
     <button type="button" class="nav-item" onclick="mudarAba('frequencia', this)"><span>✅</span><span>Frequência</span></button>
     <button type="button" class="nav-item" onclick="mudarAba('componentes', this)"><span>👥</span><span>Elenco</span></button>
-    <button type="button" class="nav-item" onclick="mudarAba('mensalidades', this)"><span>💵</span><span>•</span></button>
+    <button type="button" class="nav-item nav-item-mens" onclick="mudarAba('mensalidades', this)" title="Mensalidades (R$ 25,00)">
+      <span class="nav-icon-mens">💳</span>
+      <span class="nav-label-mens">Mensalidade</span>
+    </button>
     <button type="button" class="nav-item" onclick="mudarAba('disciplina', this)"><span>⚠️</span><span>Faltas</span></button>
     <button type="button" class="nav-item" onclick="mudarAba('relatorios', this)"><span>📄</span><span>Relatórios</span></button>
   </nav>
@@ -1445,7 +1517,7 @@
                   </div>
                 </div>
                 <div class="card-row-actions">
-                  <button type="button" class="btn btn-blue btn-sm" ${ocupado ? 'disabled' : ''} data-comp-id="${c.ID}" onclick="darBaixaMensalidade(this.dataset.compId)">${ocupado ? '⏳ Salvando...' : '💵 Dar Baixa (R$ 25)'}</button>
+                  <button type="button" class="btn btn-blue btn-sm" ${ocupado ? 'disabled' : ''} data-comp-id="${c.ID}" onclick="darBaixaMensalidade(this.dataset.compId)">${ocupado ? '⏳ Salvando...' : '💳 Dar Baixa (R$ 25)'}</button>
                 </div>
               </div>`;
             }).join('');
