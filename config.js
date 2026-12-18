@@ -167,6 +167,17 @@ async function apiGet(action, params = {}) {
   return apiPost(action, params);
 }
 
+// Depois de instalar (Android), manda a pessoa abrir o app pelo ícone: no navegador sempre aparecem o endereço e o título
+window.addEventListener('appinstalled', function () {
+  if (!document.getElementById('boxInstalarAppComp')) return;
+  const f = document.createElement('div');
+  f.style.cssText = 'position:fixed;inset:0;z-index:100001;background:#F7EFE1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:inherit';
+  f.innerHTML = '<img src="./logo-login.png" alt="" style="width:100%;max-width:320px;height:auto;margin-bottom:24px">' +
+    '<h2 style="margin:0 0 10px;color:#1B3B96;font-weight:900">App instalado! 🎉</h2>' +
+    '<p style="margin:0;max-width:320px;color:#44403C;line-height:1.45">Agora feche esta página e abra o app <b>Luar 27</b> pelo ícone na tela inicial do seu celular. Entre com o CPF por lá, em tela cheia.</p>';
+  document.body.appendChild(f);
+});
+
 // Botão "Sair deste aparelho" (só aparece no app da carteirinha)
 function sairDesteAparelho() {
   const f = document.createElement('div');
