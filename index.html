@@ -722,10 +722,20 @@
           </div>
           <div class="field">
             <label>Conteúdo do Relatório</label>
-            <select id="relTipo">
+            <select id="relTipo" onchange="atualizarCamposRelatorio()">
               <option value="COMPLETO">Completo (Frequência + Mensalidades)</option>
               <option value="FREQUENCIA">Apenas Frequência</option>
               <option value="MENSALIDADES">Apenas Mensalidades</option>
+              <option value="ANIVERSARIANTES">🎂 Aniversariantes do Mês</option>
+            </select>
+          </div>
+          <div class="field" id="campoMesAniversario" style="display:none;">
+            <label>Mês dos Aniversários</label>
+            <select id="relMesAniversario">
+              <option value="01">Janeiro</option><option value="02">Fevereiro</option><option value="03">Março</option>
+              <option value="04">Abril</option><option value="05">Maio</option><option value="06">Junho</option>
+              <option value="07">Julho</option><option value="08">Agosto</option><option value="09">Setembro</option>
+              <option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option>
             </select>
           </div>
           <div class="field">
@@ -2676,12 +2686,94 @@
       document.getElementById('relPapel').value = 'TODOS';
       document.getElementById('relStatus').value = 'TODOS';
       document.getElementById('relZona').value = 'TODAS';
+      atualizarCamposRelatorio();
+    }
+
+    function atualizarCamposRelatorio() {
+      const aniv = document.getElementById('relTipo').value === 'ANIVERSARIANTES';
+      const campo = document.getElementById('campoMesAniversario');
+      campo.style.display = aniv ? '' : 'none';
+      if (aniv && !campo.dataset.ok) {
+        document.getElementById('relMesAniversario').value = String(new Date().getMonth() + 1).padStart(2, '0');
+        campo.dataset.ok = '1';
+      }
+    }
+
+    function carregarJsPdf() {
+      if (window.jspdf) return Promise.resolve();
+      return new Promise((ok, falha) => {
+        const sc = document.createElement('script');
+        sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+        sc.onload = ok;
+        sc.onerror = () => falha(new Error('Não foi possível carregar o gerador de PDF.'));
+        document.head.appendChild(sc);
+      });
+    }
+
+    async function gerarRelatorioAniversariantes() {
+      const mes = document.getElementById('relMesAniversario').value;
+      const nomeMes = document.getElementById('relMesAniversario').selectedOptions[0].textContent;
+      const papel = document.getElementById('relPapel').value;
+      const status = document.getElementById('relStatus').value;
+      const zona = document.getElementById('relZona').value;
+      const ano = new Date().getFullYear();
+
+      const lista = STATE.componentes.filter(c => {
+        const d = String(c.DataNascimento || '').slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d.slice(5, 7) !== mes) return false;
+        if (papel !== 'TODOS' && c.Papel !== papel) return false;
+        if (status !== 'TODOS' && c.Status !== status) return false;
+        if (zona !== 'TODAS' && c.Zona !== zona) return false;
+        return true;
+      }).sort((a, b) => String(a.DataNascimento).slice(8, 10) - String(b.DataNascimento).slice(8, 10)
+        || String(a.NomeCompleto).localeCompare(String(b.NomeCompleto), 'pt-BR'));
+
+      if (!lista.length) {
+        abrirAvisoModal('Nenhum aniversariante em ' + nomeMes + ' com os filtros escolhidos.', 'Aniversariantes');
+        return;
+      }
+
+      await carregarJsPdf();
+      const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
+      let y = 0;
+      const cabecalho = () => {
+        pdf.setFont('helvetica', 'bold'); pdf.setFontSize(16); pdf.setTextColor(27, 59, 150);
+        pdf.text('Aniversariantes de ' + nomeMes + ' - Luar do São João 2027', 14, 18);
+        pdf.setFontSize(10); pdf.setTextColor(68, 64, 60); pdf.setFont('helvetica', 'normal');
+        pdf.text(lista.length + ' aniversariante(s)', 14, 25);
+        pdf.setFillColor(27, 59, 150); pdf.rect(14, 29, 182, 8, 'F');
+        pdf.setTextColor(255, 255, 255); pdf.setFont('helvetica', 'bold');
+        pdf.text('Dia', 17, 34.5); pdf.text('Nome', 30, 34.5); pdf.text('Papel', 118, 34.5);
+        pdf.text('Zona', 150, 34.5); pdf.text('Completa', 180, 34.5);
+        pdf.setTextColor(26, 22, 20); pdf.setFont('helvetica', 'normal');
+        y = 44;
+      };
+      cabecalho();
+      lista.forEach((c, i) => {
+        const d = String(c.DataNascimento).slice(0, 10);
+        const nome = (c.NomeCompleto || '') + (c.Apelido ? ' (' + c.Apelido + ')' : '');
+        const linhas = pdf.splitTextToSize(nome, 84);
+        const alt = Math.max(8, linhas.length * 5 + 3);
+        if (y + alt > 285) { pdf.addPage(); cabecalho(); }
+        if (i % 2 === 0) { pdf.setFillColor(247, 239, 225); pdf.rect(14, y - 5, 182, alt, 'F'); }
+        pdf.text(d.slice(8, 10), 17, y);
+        pdf.text(linhas, 30, y);
+        pdf.text(String(c.Papel || '-'), 118, y);
+        pdf.text(String(c.Zona || '-'), 150, y);
+        pdf.text(String(ano - Number(d.slice(0, 4))) + ' anos', 180, y);
+        y += alt;
+      });
+      baixarBase64(pdf.output('datauristring').split(',')[1], 'Aniversariantes_' + nomeMes + '_Luar2027.pdf', 'application/pdf');
     }
 
     async function gerarRelatorioPDF() {
       const btn = document.getElementById('btnGerarRelatorioPdf');
       if (btn) btn.disabled = true;
       try {
+        if (document.getElementById('relTipo').value === 'ANIVERSARIANTES') {
+          await gerarRelatorioAniversariantes();
+          return;
+        }
         const res = await apiPost('gerarPdfRelatorioFrequencia', {
           dataInicial: document.getElementById('relDataInicial').value,
           dataFinal: document.getElementById('relDataFinal').value,
