@@ -794,6 +794,7 @@
         </div>
         <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
           <button type="button" id="btnGerarRelatorioPdf" class="btn btn-primary" onclick="gerarRelatorioPDF()">📥 Gerar e Baixar Relatório PDF</button>
+          <button type="button" id="btnVisualizarRelatorio" class="btn btn-blue" onclick="visualizarRelatorio()">👁️ Visualizar Relatório</button>
           <button type="button" class="btn btn-light" onclick="limparFiltrosRelatorio()">🧹 Limpar Filtros</button>
         </div>
       </div>
@@ -1024,6 +1025,7 @@
 
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
   <script src="./config.js"></script>
+  <script src="./recorte-foto.js"></script>
   <script>
     const MESES_2027 = [
       { chave: '2027-01', curto: 'Jan/27', nome: 'Janeiro/2027' },
@@ -2472,24 +2474,14 @@
 
     function processarFotoUpload(input) {
       if (!input.files || !input.files[0]) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const max = 480;
-          const scale = Math.min(max / img.width, max / img.height, 1);
-          canvas.width = img.width * scale;
-          canvas.height = img.height * scale;
-          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          STATE.fotoTempBase64 = canvas.toDataURL('image/jpeg', 0.82);
-          const prev = document.getElementById('previewFotoComp');
-          prev.src = STATE.fotoTempBase64;
-          prev.style.display = 'block';
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(input.files[0]);
+      const arquivo = input.files[0];
+      input.value = '';
+      abrirRecorteFoto(arquivo, foto => {
+        STATE.fotoTempBase64 = foto;
+        const prev = document.getElementById('previewFotoComp');
+        prev.src = foto;
+        prev.style.display = 'block';
+      });
     }
 
     async function salvarFormComponente(e) {
@@ -2699,91 +2691,35 @@
       }
     }
 
-    function carregarJsPdf() {
-      if (window.jspdf) return Promise.resolve();
-      return new Promise((ok, falha) => {
-        const sc = document.createElement('script');
-        sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-        sc.onload = ok;
-        sc.onerror = () => falha(new Error('Não foi possível carregar o gerador de PDF.'));
-        document.head.appendChild(sc);
-      });
-    }
-
-    async function gerarRelatorioAniversariantes() {
-      const mes = document.getElementById('relMesAniversario').value;
-      const nomeMes = document.getElementById('relMesAniversario').selectedOptions[0].textContent;
+    function dadosRelatorio() {
       const papel = document.getElementById('relPapel').value;
       const status = document.getElementById('relStatus').value;
       const zona = document.getElementById('relZona').value;
-      const ano = new Date().getFullYear();
-
-      const lista = STATE.componentes.filter(c => {
-        const d = String(c.DataNascimento || '').slice(0, 10);
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d.slice(5, 7) !== mes) return false;
-        if (papel !== 'TODOS' && c.Papel !== papel) return false;
-        if (status !== 'TODOS' && c.Status !== status) return false;
-        if (zona !== 'TODAS' && c.Zona !== zona) return false;
-        return true;
-      }).sort((a, b) => String(a.DataNascimento).slice(8, 10) - String(b.DataNascimento).slice(8, 10)
-        || String(a.NomeCompleto).localeCompare(String(b.NomeCompleto), 'pt-BR'));
-
-      if (!lista.length) {
-        abrirAvisoModal('Nenhum aniversariante em ' + nomeMes + ' com os filtros escolhidos.', 'Aniversariantes');
-        return;
+      if (document.getElementById('relTipo').value === 'ANIVERSARIANTES') {
+        return {
+          acao: 'gerarPdfAniversariantes',
+          dados: { mes: document.getElementById('relMesAniversario').value, ano: new Date().getFullYear(), papel, status, zona }
+        };
       }
-
-      await carregarJsPdf();
-      const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
-      let y = 0;
-      const cabecalho = () => {
-        pdf.setFont('helvetica', 'bold'); pdf.setFontSize(16); pdf.setTextColor(27, 59, 150);
-        pdf.text('Aniversariantes de ' + nomeMes + ' - Luar do São João 2027', 14, 18);
-        pdf.setFontSize(10); pdf.setTextColor(68, 64, 60); pdf.setFont('helvetica', 'normal');
-        pdf.text(lista.length + ' aniversariante(s)', 14, 25);
-        pdf.setFillColor(27, 59, 150); pdf.rect(14, 29, 182, 8, 'F');
-        pdf.setTextColor(255, 255, 255); pdf.setFont('helvetica', 'bold');
-        pdf.text('Dia', 17, 34.5); pdf.text('Nome', 30, 34.5); pdf.text('Papel', 118, 34.5);
-        pdf.text('Zona', 150, 34.5); pdf.text('Completa', 180, 34.5);
-        pdf.setTextColor(26, 22, 20); pdf.setFont('helvetica', 'normal');
-        y = 44;
+      return {
+        acao: 'gerarPdfRelatorioFrequencia',
+        dados: {
+          dataInicial: document.getElementById('relDataInicial').value,
+          dataFinal: document.getElementById('relDataFinal').value,
+          tipoRelatorio: document.getElementById('relTipo').value,
+          mesMensalidade: document.getElementById('relMesMensalidade').value,
+          statusMensalidade: document.getElementById('relStatusMensalidade').value,
+          papel, status, zona
+        }
       };
-      cabecalho();
-      lista.forEach((c, i) => {
-        const d = String(c.DataNascimento).slice(0, 10);
-        const nome = (c.NomeCompleto || '') + (c.Apelido ? ' (' + c.Apelido + ')' : '');
-        const linhas = pdf.splitTextToSize(nome, 84);
-        const alt = Math.max(8, linhas.length * 5 + 3);
-        if (y + alt > 285) { pdf.addPage(); cabecalho(); }
-        if (i % 2 === 0) { pdf.setFillColor(247, 239, 225); pdf.rect(14, y - 5, 182, alt, 'F'); }
-        pdf.text(d.slice(8, 10), 17, y);
-        pdf.text(linhas, 30, y);
-        pdf.text(String(c.Papel || '-'), 118, y);
-        pdf.text(String(c.Zona || '-'), 150, y);
-        pdf.text(String(ano - Number(d.slice(0, 4))) + ' anos', 180, y);
-        y += alt;
-      });
-      baixarBase64(pdf.output('datauristring').split(',')[1], 'Aniversariantes_' + nomeMes + '_Luar2027.pdf', 'application/pdf');
     }
 
     async function gerarRelatorioPDF() {
       const btn = document.getElementById('btnGerarRelatorioPdf');
       if (btn) btn.disabled = true;
       try {
-        if (document.getElementById('relTipo').value === 'ANIVERSARIANTES') {
-          await gerarRelatorioAniversariantes();
-          return;
-        }
-        const res = await apiPost('gerarPdfRelatorioFrequencia', {
-          dataInicial: document.getElementById('relDataInicial').value,
-          dataFinal: document.getElementById('relDataFinal').value,
-          tipoRelatorio: document.getElementById('relTipo').value,
-          mesMensalidade: document.getElementById('relMesMensalidade').value,
-          statusMensalidade: document.getElementById('relStatusMensalidade').value,
-          papel: document.getElementById('relPapel').value,
-          status: document.getElementById('relStatus').value,
-          zona: document.getElementById('relZona').value
-        });
+        const rel = dadosRelatorio();
+        const res = await apiPost(rel.acao, rel.dados);
         if (res && res.ok) {
           baixarBase64(res.base64, res.filename, 'application/pdf');
         } else {
@@ -2794,6 +2730,51 @@
       } finally {
         if (btn) btn.disabled = false;
       }
+    }
+
+    async function visualizarRelatorio() {
+      const btn = document.getElementById('btnVisualizarRelatorio');
+      if (btn) { btn.disabled = true; btn.textContent = 'Carregando...'; }
+      try {
+        const rel = dadosRelatorio();
+        const res = await apiPost(rel.acao, { ...rel.dados, somenteHtml: true });
+        if (res && res.ok && res.html) {
+          abrirPreviaRelatorio(res.html);
+        } else {
+          abrirAvisoModal((res && res.error) || 'Não foi possível visualizar o relatório.', 'Relatório');
+        }
+      } catch (err) {
+        abrirAvisoModal(err.message || 'Erro ao visualizar o relatório.', 'Relatório');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '👁️ Visualizar Relatório'; }
+      }
+    }
+
+    // Tela cheia com o relatório (mesma página que vai para o PDF)
+    function abrirPreviaRelatorio(html) {
+      const t = document.createElement('div');
+      t.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#E5E7EB;display:flex;flex-direction:column;font-family:inherit';
+      t.innerHTML =
+        '<div style="background:#1B3B96;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;align-items:center;gap:8px">' +
+          '<strong style="flex:1;font-size:1rem">Pré-visualização do relatório</strong>' +
+          '<button type="button" class="pdf" style="border:0;border-radius:10px;background:#F5C419;color:#1B3B96;font-weight:900;padding:9px 12px;font-family:inherit">📥 Baixar PDF</button>' +
+          '<button type="button" class="x" style="border:2px solid #fff;border-radius:10px;background:none;color:#fff;font-weight:900;padding:7px 12px;font-family:inherit">Fechar</button>' +
+        '</div>' +
+        '<div class="rolagem" style="flex:1;overflow:auto;padding:10px"><div class="caixa" style="background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.2);overflow:hidden"><iframe style="width:794px;border:0;transform-origin:0 0;display:block"></iframe></div></div>';
+      const fr = t.querySelector('iframe'), caixa = t.querySelector('.caixa'), rol = t.querySelector('.rolagem');
+      function ajustar() {
+        const esc = Math.min(1, (rol.clientWidth - 20) / 794);
+        const h = fr.contentDocument.documentElement.scrollHeight + 20;
+        fr.style.height = h + 'px';
+        fr.style.transform = 'scale(' + esc + ')';
+        caixa.style.width = (794 * esc) + 'px';
+        caixa.style.height = (h * esc) + 'px';
+      }
+      fr.onload = ajustar;
+      fr.srcdoc = html;
+      t.querySelector('.x').onclick = () => t.remove();
+      t.querySelector('.pdf').onclick = gerarRelatorioPDF;
+      document.body.appendChild(t);
     }
 
     function baixarBase64(b64, filename, mime) {
