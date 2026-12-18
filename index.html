@@ -1380,7 +1380,7 @@
         if (!res || res.ok === false) throw new Error((res && res.error) || 'Falha ao carregar dados da planilha.');
         if (STATE.lancamentosEmAndamento.size > 0) return;
         // resposta automática que chega com a tela em uso: não troca a lista debaixo do dedo
-        if (silencioso && (document.querySelector('.modal-backdrop.open') || Date.now() - (STATE.ultimoToque || 0) < 3000)) return;
+        if (silencioso && !(opts && opts.forcar) && (document.querySelector('.modal-backdrop.open') || Date.now() - (STATE.ultimoToque || 0) < 3000)) return;
 
         STATE.componentes = res.componentes || [];
         STATE.ensaios = res.ensaios || [];
@@ -2555,31 +2555,47 @@
       const idEdit = document.getElementById('compId').value;
 
       STATE.lancamentosEmAndamento.add(trava);
-      const btnSalvar = document.getElementById('btnSalvarComp');
-      if (btnSalvar) btnSalvar.disabled = true;
+      const dados = {
+        ID: idEdit,
+        Papel: document.getElementById('compPapel').value,
+        NomeCompleto: nomeVal,
+        CPF: cpfLimpo,
+        Apelido: document.getElementById('compApelido').value.trim(),
+        DataNascimento: dataNascVal,
+        Idade: idadeCalculada !== '' ? idadeCalculada : idadeFallback,
+        Zona: document.getElementById('compZona').value,
+        Bairro: document.getElementById('compBairro').value,
+        PosicaoMapa: document.getElementById('compPosicao').value,
+        FotoBase64: STATE.fotoTempBase64
+      };
+
+      // Salva na tela na hora e confirma com a planilha em segundo plano (volta atrás se falhar)
+      const snapshot = JSON.parse(JSON.stringify(STATE.componentes));
+      const existente = idEdit ? buscarComponenteExato(idEdit) : null;
+      const local = existente || { ID: 'novo_' + Date.now(), Status: 'Ativo', FaltasInjustificadas: 0, FaltasJustificadas: 0, Presencas: 0 };
+      Object.assign(local, {
+        Papel: dados.Papel, NomeCompleto: dados.NomeCompleto, CPF: dados.CPF, Apelido: dados.Apelido,
+        DataNascimento: dados.DataNascimento, Idade: dados.Idade, Zona: dados.Zona, Bairro: dados.Bairro, PosicaoMapa: dados.PosicaoMapa
+      });
+      if (dados.FotoBase64) local.FotoThumb = dados.FotoBase64;
+      if (!existente) STATE.componentes.push(local);
+      fecharModal('modalComponente');
+      reRenderizarVisoesPrincipais();
+      const statusTopo = document.getElementById('statusTopo');
+      const textoAntes = statusTopo ? statusTopo.textContent : '';
+      if (statusTopo) statusTopo.textContent = 'Salvando na planilha...';
 
       try {
-        await executarAcaoPlanilha('saveComponente', {
-          ID: idEdit,
-          Papel: document.getElementById('compPapel').value,
-          NomeCompleto: nomeVal,
-          CPF: cpfLimpo,
-          Apelido: document.getElementById('compApelido').value.trim(),
-          DataNascimento: dataNascVal,
-          Idade: idadeCalculada !== '' ? idadeCalculada : idadeFallback,
-          Zona: document.getElementById('compZona').value,
-          Bairro: document.getElementById('compBairro').value,
-          PosicaoMapa: document.getElementById('compPosicao').value,
-          FotoBase64: STATE.fotoTempBase64
-        }, 'Erro ao salvar componente na planilha.');
-        fecharModal('modalComponente');
+        await executarAcaoPlanilha('saveComponente', dados, 'Erro ao salvar componente na planilha.');
         STATE.lancamentosEmAndamento.delete(trava);
-        await carregarDados(undefined, { silencioso: true });
+        await carregarDados(undefined, { silencioso: true, forcar: true });
       } catch (err) {
+        STATE.componentes = snapshot;
+        reRenderizarVisoesPrincipais();
         abrirAvisoModal(err.message, 'Erro ao Salvar');
       } finally {
         STATE.lancamentosEmAndamento.delete(trava);
-        if (btnSalvar) btnSalvar.disabled = false;
+        if (statusTopo && statusTopo.textContent === 'Salvando na planilha...') statusTopo.textContent = textoAntes;
       }
     }
 
@@ -2768,7 +2784,8 @@
 
     async function gerarRelatorioPDF() {
       const btn = document.getElementById('btnGerarRelatorioPdf');
-      if (btn) btn.disabled = true;
+      const rotuloPdf = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Gerando PDF...'; }
       try {
         const rel = dadosRelatorio();
         const res = await apiPost(rel.acao, rel.dados);
@@ -2780,7 +2797,7 @@
       } catch (err) {
         abrirAvisoModal(err.message || 'Erro ao gerar relatório PDF.', 'Relatório PDF');
       } finally {
-        if (btn) btn.disabled = false;
+        if (btn) { btn.disabled = false; btn.textContent = rotuloPdf; }
       }
     }
 
