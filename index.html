@@ -1281,6 +1281,8 @@
       return res;
     }
 
+    document.addEventListener('pointerdown', () => { STATE.ultimoToque = Date.now(); }, true);
+
     function configurarAutoSync() {
       if (STATE.autoSyncTimer) {
         clearInterval(STATE.autoSyncTimer);
@@ -1290,6 +1292,7 @@
       STATE.autoSyncTimer = setInterval(() => {
         const modalAberto = document.querySelector('.modal-backdrop.open');
         if (document.hidden || modalAberto || STATE.lancamentosEmAndamento.size > 0 || STATE.carregandoBootstrap) return;
+        if (Date.now() - (STATE.ultimoToque || 0) < 8000) return;
         carregarDados(undefined, { silencioso: true });
       }, 45000);
     }
@@ -1376,6 +1379,8 @@
         const res = await apiGet('getCoordinatorBootstrap', { _ts: Date.now() });
         if (!res || res.ok === false) throw new Error((res && res.error) || 'Falha ao carregar dados da planilha.');
         if (STATE.lancamentosEmAndamento.size > 0) return;
+        // resposta automática que chega com a tela em uso: não troca a lista debaixo do dedo
+        if (silencioso && (document.querySelector('.modal-backdrop.open') || Date.now() - (STATE.ultimoToque || 0) < 3000)) return;
 
         STATE.componentes = res.componentes || [];
         STATE.ensaios = res.ensaios || [];
@@ -2373,9 +2378,9 @@
               <span style="font-size:0.78rem; font-weight:700;">Faltas s/ just.: ${c.FaltasInjustificadas}/3</span>
             </div>
             <div class="elenco-card-btns">
-              <button type="button" class="btn btn-light btn-sm" data-comp-id="${c.ID}" onclick="abrirModalComponentePorId(this.dataset.compId)">✏️ Editar</button>
+              <button type="button" class="btn btn-light btn-sm" data-comp-id="${c.ID}" data-comp-cpf="${limparCpfJs(c.CPF)}" onclick="abrirModalComponentePorId(this.dataset.compId, this.dataset.compCpf)">✏️ Editar</button>
               <a class="btn btn-blue btn-sm" href="${linkCard}" target="_blank">🪪 Carteirinha</a>
-              <button type="button" class="btn btn-danger btn-sm" data-comp-id="${c.ID}" onclick="confirmarExclusaoComponente(this.dataset.compId)">🗑️ Excluir</button>
+              <button type="button" class="btn btn-danger btn-sm" data-comp-id="${c.ID}" data-comp-cpf="${limparCpfJs(c.CPF)}" onclick="confirmarExclusaoComponente(this.dataset.compId, this.dataset.compCpf)">🗑️ Excluir</button>
             </div>
           </div>`;
         }).join('');
@@ -2390,8 +2395,18 @@
       }).join('');
     }
 
-    function abrirModalComponentePorId(id) {
-      abrirModalComponente(buscarComponenteExato(id));
+    // Acha o componente pelo ID e confere com o CPF do cartão tocado, para nunca abrir outra pessoa
+    function buscarComponenteDoCard(id, cpf) {
+      const alvoId = String(id || '').trim();
+      const alvoCpf = limparCpfJs(cpf || '');
+      const lista = STATE.componentes;
+      return lista.find(c => String(c.ID || '').trim() === alvoId && (!alvoCpf || limparCpfJs(c.CPF) === alvoCpf))
+        || (alvoCpf && lista.find(c => limparCpfJs(c.CPF) === alvoCpf))
+        || buscarComponenteExato(id);
+    }
+
+    function abrirModalComponentePorId(id, cpf) {
+      abrirModalComponente(buscarComponenteDoCard(id, cpf));
     }
 
     function abrirModalComponente(comp) {
@@ -2403,7 +2418,7 @@
       if (comp && comp.CPF) { delete CACHE_FOTO[String(comp.ID)]; buscarFotoAtual(comp); }
 
       if (comp) {
-        document.getElementById('tituloModalComp').textContent = 'Editar Cadastro';
+        document.getElementById('tituloModalComp').textContent = 'Editar: ' + String(comp.Apelido || comp.NomeCompleto || '').trim();
         document.getElementById('compId').value = comp.ID;
         document.getElementById('compPapel').value = comp.Papel;
         document.getElementById('compNome').value = comp.NomeCompleto;
@@ -2436,8 +2451,8 @@
       document.getElementById('modalComponente').classList.add('open');
     }
 
-    async function confirmarExclusaoComponente(id) {
-      const comp = buscarComponenteExato(id);
+    async function confirmarExclusaoComponente(id, cpf) {
+      const comp = buscarComponenteDoCard(id, cpf);
       if (!comp) return;
       const trava = `delComp::${String(comp.ID)}`;
       if (STATE.lancamentosEmAndamento.has(trava)) return;
