@@ -18,6 +18,19 @@ async function chamar(url, corpo) {
 function ler(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
 function gravar(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
 
+// Capa: esconde o app até a entrada ser confirmada
+function mostrarCapa() {
+  if (document.getElementById('luarCapa')) return;
+  const c = document.createElement('div');
+  c.id = 'luarCapa';
+  c.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#F7EFE1;display:flex;align-items:center;justify-content:center';
+  c.innerHTML = '<img src="./icone-app.png" alt="" style="width:96px;height:96px;object-fit:contain">';
+  (document.body || document.documentElement).appendChild(c);
+}
+function tirarCapa() { const c = document.getElementById('luarCapa'); if (c) c.remove(); }
+const instalado = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+if (instalado || !document.getElementById('boxInstalarAppComp')) mostrarCapa(); // na tela "instalar app" não cobre
+
 const emCurso = {};
 function uma(chave, fazer) {
   return emCurso[chave] || (emCurso[chave] = fazer().finally(() => { delete emCurso[chave]; }));
@@ -27,9 +40,10 @@ function uma(chave, fazer) {
 function janela(o) {
   return new Promise(resolve => {
     const f = document.createElement('div');
-    f.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(20,12,8,.72);display:flex;align-items:flex-start;justify-content:center;padding:calc(9vh + env(safe-area-inset-top)) 16px 16px;overflow:auto;font-family:inherit';
+    f.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#F7EFE1;display:flex;flex-direction:column;align-items:center;padding:calc(7vh + env(safe-area-inset-top)) 16px 16px;overflow:auto;font-family:inherit';
     const link = 'background:none;border:0;color:#1B3B96;font-weight:800;font-size:.85rem;text-decoration:underline;padding:8px;font-family:inherit';
     f.innerHTML =
+      '<img src="./icone-app.png" alt="" style="width:84px;height:84px;object-fit:contain;margin-bottom:16px">' +
       '<div style="width:100%;max-width:380px;background:#FFFDF9;border:2.5px solid #1B3B96;border-radius:20px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.35);text-align:center">' +
         '<div style="background:#1B3B96;color:#fff;padding:16px 14px;font-weight:900;font-size:1.1rem">' + o.titulo + '</div>' +
         '<div style="padding:20px 18px 14px">' +
@@ -39,7 +53,7 @@ function janela(o) {
           '<div class="e" style="min-height:20px;margin:8px 0 6px;font-size:.84rem;font-weight:700;color:#DC2626"></div>' +
           '<button class="ok" type="button" style="width:100%;min-height:48px;border:0;border-radius:12px;background:#1B3B96;color:#fff;font-weight:900;font-size:1rem;font-family:inherit">' + o.botao + '</button>' +
           (o.reenviar ? '<button class="re" type="button" style="' + link + '">Reenviar código</button>' : '') +
-          '<button class="vo" type="button" style="' + link + '">Voltar</button>' +
+          (o.semVoltar ? '' : '<button class="vo" type="button" style="' + link + '">Voltar</button>') +
         '</div></div>';
     const campo = f.querySelector('input'), erro = f.querySelector('.e'), botao = f.querySelector('.ok');
     const dizer = (t, cor) => { erro.textContent = t || ''; erro.style.color = cor || '#DC2626'; };
@@ -61,7 +75,8 @@ function janela(o) {
       const m = await o.reenviar();
       dizer(m || 'Novo código enviado!', m ? '#DC2626' : '#15803D');
     };
-    f.querySelector('.vo').onclick = () => fechar(null);
+    const vo = f.querySelector('.vo');
+    if (vo) vo.onclick = () => fechar(null);
     document.body.appendChild(f);
     setTimeout(() => campo.focus(), 60);
   });
@@ -71,7 +86,7 @@ async function pedirSenha() {
   return janela({
     titulo: 'Coordenação Administrativa',
     texto: 'Digite a senha da coordenação para acessar o painel.',
-    botao: 'Entrar', vazio: 'Digite a senha.',
+    botao: 'Entrar', vazio: 'Digite a senha.', semVoltar: true,
     validar: async s => {
       const r = await chamar(LUAR_CONFIG.APPS_SCRIPT_URL, { action: 'verificarChave', payload: { chave: s } });
       if (!r.ok) return 'Senha incorreta.';
@@ -115,6 +130,15 @@ async function pedirCodigo(cpf) {
 }
 
 async function apiPost(action, payload = {}) {
+  mostrarCapa();
+  try {
+    return await apiPostInterno(action, payload);
+  } finally {
+    tirarCapa();
+  }
+}
+
+async function apiPostInterno(action, payload) {
   const enviar = () => chamar(LUAR_CONFIG.APPS_SCRIPT_URL, {
     action,
     payload: { ...payload, chave: ler('luar_chave'), sessao: ler('luar_sessao') }
