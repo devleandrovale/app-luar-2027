@@ -24,7 +24,7 @@ function mostrarCapa() {
   const c = document.createElement('div');
   c.id = 'luarCapa';
   c.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#F7EFE1;display:flex;align-items:center;justify-content:center';
-  c.innerHTML = '<img src="./icone-app.png" alt="" style="width:96px;height:96px;object-fit:contain">';
+  c.innerHTML = '<img src="./logo-login.png" alt="" style="width:80%;max-width:320px;height:auto">';
   (document.body || document.documentElement).appendChild(c);
 }
 function tirarCapa() { const c = document.getElementById('luarCapa'); if (c) c.remove(); }
@@ -43,7 +43,7 @@ function janela(o) {
     f.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#F7EFE1;display:flex;flex-direction:column;align-items:center;padding:calc(7vh + env(safe-area-inset-top)) 16px 16px;overflow:auto;font-family:inherit';
     const link = 'background:none;border:0;color:#1B3B96;font-weight:800;font-size:.85rem;text-decoration:underline;padding:8px;font-family:inherit';
     f.innerHTML =
-      '<img src="./icone-app.png" alt="" style="width:84px;height:84px;object-fit:contain;margin-bottom:16px">' +
+      '<img src="./logo-login.png" alt="Teresina Show e Luar do São João" style="width:100%;max-width:320px;height:auto;margin-bottom:20px">' +
       '<div style="width:100%;max-width:380px;background:#FFFDF9;border:2.5px solid #1B3B96;border-radius:20px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.35);text-align:center">' +
         '<div style="background:#1B3B96;color:#fff;padding:16px 14px;font-weight:900;font-size:1.1rem">' + o.titulo + '</div>' +
         '<div style="padding:20px 18px 14px">' +
