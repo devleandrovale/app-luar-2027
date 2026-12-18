@@ -3,10 +3,14 @@
 (function () {
   var V = Math.min(window.innerWidth - 56, 320); // lado da área de recorte (px)
 
+  // 'arquivo' pode ser um arquivo escolhido ou o endereço (data:/http) de uma foto já cadastrada
   function abrirRecorte(arquivo, aoSalvar) {
-    var url = URL.createObjectURL(arquivo);
+    var ehArquivo = typeof arquivo !== 'string';
+    var url = ehArquivo ? URL.createObjectURL(arquivo) : arquivo;
+    var soltar = function () { if (ehArquivo) URL.revokeObjectURL(url); };
     var img = new Image();
-    img.onerror = function () { URL.revokeObjectURL(url); (window.mostrarAvisoCard || window.abrirAvisoModal)('Não foi possível abrir essa imagem.', 'Foto'); };
+    if (!ehArquivo && url.indexOf('data:') !== 0) img.crossOrigin = 'anonymous';
+    img.onerror = function () { soltar(); (window.mostrarAvisoCard || window.abrirAvisoModal)('Não foi possível abrir essa imagem.', 'Foto'); };
     img.onload = function () {
       var w = img.naturalWidth, h = img.naturalHeight;
       var min = V / Math.min(w, h);          // menor zoom: a imagem cobre toda a área
@@ -59,7 +63,7 @@
       area.onpointerup = area.onpointercancel = function (e) { delete ponteiros[e.pointerId]; ultDist = 0; };
       zr.oninput = function () { mudarZoom(parseFloat(zr.value)); };
 
-      function fechar() { f.remove(); URL.revokeObjectURL(url); }
+      function fechar() { f.remove(); soltar(); }
       f.querySelector('.no').onclick = fechar;
       f.querySelector('.ok').onclick = function () {
         var s = min * zoom, c = document.createElement('canvas');
@@ -76,6 +80,42 @@
 
   window.abrirRecorteFoto = abrirRecorte; // usado também pelo painel da coordenação
 
+  async function salvarFotoCarteirinha(foto) {
+    var chave = obterCpfTravado();
+    document.getElementById('cFoto').src = foto;
+    try {
+      var resp = await apiPost('atualizarFotoComponentePortal', { cpf: chave, fotoBase64: foto });
+      if (resp && resp.ok) {
+        if (resp.fotoDataUri) document.getElementById('cFoto').src = resp.fotoDataUri;
+        mostrarAvisoCard('Foto da carteirinha atualizada com sucesso!', 'Foto Atualizada');
+      } else {
+        mostrarAvisoCard((resp && resp.error) || 'Erro ao salvar foto.', 'Erro');
+      }
+    } catch (err) {
+      mostrarAvisoCard('Não foi possível salvar a foto: ' + err.message, 'Erro');
+    }
+  }
+
+  // Botão "Ajustar foto atual" (só existe no app da carteirinha)
+  var entrada = document.getElementById('inputTrocarFotoGaleria');
+  if (entrada && entrada.closest('label')) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn btn-light btn-sm';
+    b.style.cssText = 'width:100%;margin-top:8px';
+    b.textContent = '✂️ Ajustar / recortar foto atual';
+    b.onclick = function () {
+      var atual = document.getElementById('cFoto').src;
+      if (!obterCpfTravado()) { document.getElementById('modalVincularCpf').classList.add('open'); return; }
+      if (!atual || /icone-app\.png/.test(atual)) {
+        mostrarAvisoCard('Você ainda não tem uma foto. Use "Trocar Foto da Galeria" para enviar uma.', 'Sem foto');
+        return;
+      }
+      abrirRecorte(atual, salvarFotoCarteirinha);
+    };
+    entrada.closest('label').parentNode.appendChild(b);
+  }
+
   // Mesmo nome da função original do card.html (o botão "Trocar Foto da Galeria" continua igual)
   window.trocarFotoGaleria = function (input) {
     if (!input.files || !input.files[0]) return;
@@ -84,19 +124,6 @@
     input.value = '';
     if (!chave) { document.getElementById('modalVincularCpf').classList.add('open'); return; }
 
-    abrirRecorte(arquivo, async function (foto) {
-      document.getElementById('cFoto').src = foto;
-      try {
-        var resp = await apiPost('atualizarFotoComponentePortal', { cpf: chave, fotoBase64: foto });
-        if (resp && resp.ok) {
-          if (resp.fotoDataUri) document.getElementById('cFoto').src = resp.fotoDataUri;
-          mostrarAvisoCard('Foto da carteirinha atualizada com sucesso!', 'Foto Atualizada');
-        } else {
-          mostrarAvisoCard((resp && resp.error) || 'Erro ao salvar foto.', 'Erro');
-        }
-      } catch (err) {
-        mostrarAvisoCard('Não foi possível salvar a foto: ' + err.message, 'Erro');
-      }
-    });
+    abrirRecorte(arquivo, salvarFotoCarteirinha);
   };
 })();
