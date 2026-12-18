@@ -36,6 +36,23 @@ const instalado = window.matchMedia('(display-mode: standalone)').matches || nav
 let liberado = false; // depois da primeira entrada confirmada, a capa não volta mais
 if (!document.getElementById('boxInstalarAppComp') || (instalado && ler('luar2027_cpf_travado'))) mostrarCapa();
 
+// Resposta imediata nos botões: sem atraso de toque, efeito ao apertar e barra de progresso enquanto o servidor responde
+(function () {
+  const st = document.createElement('style');
+  st.textContent = 'button,.btn,.nav-item,label.btn,a.btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}' +
+    '.btn:active,.nav-item:active{transform:scale(.97);opacity:.85}' +
+    '#luarBarra{position:fixed;left:0;top:0;height:4px;width:100%;z-index:100002;background:linear-gradient(90deg,#F5C419,#D9381E,#1B3B96);background-size:200% 100%;animation:luarBarra 1s linear infinite;display:none}' +
+    '@keyframes luarBarra{to{background-position:-200% 0}}';
+  document.head.appendChild(st);
+})();
+let pedidosAbertos = 0;
+function barraProgresso(delta) {
+  pedidosAbertos = Math.max(0, pedidosAbertos + delta);
+  let b = document.getElementById('luarBarra');
+  if (!b) { b = document.createElement('div'); b.id = 'luarBarra'; document.body.appendChild(b); }
+  b.style.display = pedidosAbertos ? 'block' : 'none';
+}
+
 const emCurso = {};
 function uma(chave, fazer) {
   return emCurso[chave] || (emCurso[chave] = fazer().finally(() => { delete emCurso[chave]; }));
@@ -136,9 +153,11 @@ async function pedirCodigo(cpf) {
 
 async function apiPost(action, payload = {}) {
   if (!liberado) mostrarCapa();
+  barraProgresso(1);
   try {
     return await apiPostInterno(action, payload);
   } finally {
+    barraProgresso(-1);
     tirarCapa();
   }
 }
