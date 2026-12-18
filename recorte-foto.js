@@ -6,7 +6,7 @@
   function abrirRecorte(arquivo, aoSalvar) {
     var url = URL.createObjectURL(arquivo);
     var img = new Image();
-    img.onerror = function () { URL.revokeObjectURL(url); mostrarAvisoCard('Não foi possível abrir essa imagem.', 'Foto'); };
+    img.onerror = function () { URL.revokeObjectURL(url); (window.mostrarAvisoCard || window.abrirAvisoModal)('Não foi possível abrir essa imagem.', 'Foto'); };
     img.onload = function () {
       var w = img.naturalWidth, h = img.naturalHeight;
       var min = V / Math.min(w, h);          // menor zoom: a imagem cobre toda a área
@@ -73,6 +73,8 @@
     };
     img.src = url;
   }
+
+  window.abrirRecorteFoto = abrirRecorte; // usado também pelo painel da coordenação
 
   // Mesmo nome da função original do card.html (o botão "Trocar Foto da Galeria" continua igual)
   window.trocarFotoGaleria = function (input) {
