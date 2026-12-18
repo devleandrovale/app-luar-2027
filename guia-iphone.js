@@ -12,7 +12,8 @@
     ? ['Toque no menu <b>•••</b> deste aplicativo.', 'Escolha <b>Abrir no Safari</b> (ou no navegador).', 'Siga o guia que vai aparecer lá.']
     : ['Toque em <b>Compartilhar</b> ' + compartilhar + '<br><small>Não achou? Toque primeiro nos <b>•••</b></small>',
        'Role e toque em <b>Adicionar à Tela de Início</b> ➕',
-       'Toque em <b>Adicionar</b>. Pronto! ❤️'];
+       'Toque em <b>Adicionar</b>.',
+       'Feche o Safari e abra o app <b>Luar 27</b> pelo ícone na tela inicial. Entre com o CPF por lá, em tela cheia. ❤️'];
 
   function abrirGuia() {
     if (document.getElementById('guiaIphone')) return;
