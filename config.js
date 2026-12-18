@@ -16,19 +16,102 @@ async function chamar(url, corpo) {
 }
 
 function ler(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
-function gravar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function gravar(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
 
+const emCurso = {};
+function uma(chave, fazer) {
+  return emCurso[chave] || (emCurso[chave] = fazer().finally(() => { delete emCurso[chave]; }));
+}
+
+// Tela de aplicativo (no lugar da caixinha do navegador). Fica aberta até confirmar ou voltar.
+function janela(o) {
+  return new Promise(resolve => {
+    const f = document.createElement('div');
+    f.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(20,12,8,.72);display:flex;align-items:flex-start;justify-content:center;padding:calc(9vh + env(safe-area-inset-top)) 16px 16px;overflow:auto;font-family:inherit';
+    const link = 'background:none;border:0;color:#1B3B96;font-weight:800;font-size:.85rem;text-decoration:underline;padding:8px;font-family:inherit';
+    f.innerHTML =
+      '<div style="width:100%;max-width:380px;background:#FFFDF9;border:2.5px solid #1B3B96;border-radius:20px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.35);text-align:center">' +
+        '<div style="background:#1B3B96;color:#fff;padding:16px 14px;font-weight:900;font-size:1.1rem">' + o.titulo + '</div>' +
+        '<div style="padding:20px 18px 14px">' +
+          '<p style="margin:0 0 14px;font-size:.92rem;line-height:1.45;color:#44403C">' + o.texto + '</p>' +
+          '<input type="' + (o.codigo ? 'text' : 'password') + '" ' + (o.codigo ? 'inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"' : 'autocomplete="current-password" placeholder="Senha"') +
+            ' style="width:100%;box-sizing:border-box;height:52px;border:2.5px solid #1B3B96;border-radius:12px;background:#fff;text-align:center;font-size:' + (o.codigo ? '1.6rem' : '1.1rem') + ';font-weight:800;' + (o.codigo ? 'letter-spacing:8px;' : '') + 'font-family:inherit">' +
+          '<div class="e" style="min-height:20px;margin:8px 0 6px;font-size:.84rem;font-weight:700;color:#DC2626"></div>' +
+          '<button class="ok" type="button" style="width:100%;min-height:48px;border:0;border-radius:12px;background:#1B3B96;color:#fff;font-weight:900;font-size:1rem;font-family:inherit">' + o.botao + '</button>' +
+          (o.reenviar ? '<button class="re" type="button" style="' + link + '">Reenviar código</button>' : '') +
+          '<button class="vo" type="button" style="' + link + '">Voltar</button>' +
+        '</div></div>';
+    const campo = f.querySelector('input'), erro = f.querySelector('.e'), botao = f.querySelector('.ok');
+    const dizer = (t, cor) => { erro.textContent = t || ''; erro.style.color = cor || '#DC2626'; };
+    const fechar = v => { f.remove(); resolve(v); };
+    async function enviar() {
+      const v = campo.value.trim();
+      if (!v) return dizer(o.vazio);
+      botao.disabled = true; botao.textContent = 'Verificando...'; dizer('');
+      let m; try { m = await o.validar(v); } catch (e) { m = 'Sem conexão. Tente novamente.'; }
+      botao.disabled = false; botao.textContent = o.botao;
+      if (m) { dizer(m); campo.select(); } else fechar(v);
+    }
+    botao.onclick = enviar;
+    campo.onkeydown = e => { if (e.key === 'Enter') enviar(); };
+    if (o.codigo) campo.oninput = () => { campo.value = campo.value.replace(/\D/g, '').slice(0, 6); };
+    const re = f.querySelector('.re');
+    if (re) re.onclick = async () => {
+      dizer('Enviando...', '#44403C');
+      const m = await o.reenviar();
+      dizer(m || 'Novo código enviado!', m ? '#DC2626' : '#15803D');
+    };
+    f.querySelector('.vo').onclick = () => fechar(null);
+    document.body.appendChild(f);
+    setTimeout(() => campo.focus(), 60);
+  });
+}
+
+async function pedirSenha() {
+  return janela({
+    titulo: 'Coordenação Administrativa',
+    texto: 'Digite a senha da coordenação para acessar o painel.',
+    botao: 'Entrar', vazio: 'Digite a senha.',
+    validar: async s => {
+      const r = await chamar(LUAR_CONFIG.APPS_SCRIPT_URL, { action: 'verificarChave', payload: { chave: s } });
+      if (!r.ok) return 'Senha incorreta.';
+      gravar('luar_chave', s);
+      return null;
+    }
+  });
+}
+
+// Retorna true (confirmado), false (voltou) ou um texto de erro
 async function pedirCodigo(cpf) {
-  const envio = await chamar(URL_WIX + 'solicitarCodigo', { cpf });
-  if (!envio.ok) { alert(envio.mensagem); return false; }
-  let aviso = 'Código enviado para o e-mail cadastrado na inscrição (' + envio.email + '). Veja também a aba Promoções.';
-  for (;;) {
-    const codigo = prompt(aviso);
-    if (codigo === null) return false;
-    const r = await chamar(URL_WIX + 'confirmarCodigo', { pedido: envio.pedido, codigo: codigo.trim() });
-    if (r.ok) { gravar('luar_sessao', r.sessao); return true; }
-    aviso = r.mensagem;
+  let p = null;
+  try { p = JSON.parse(ler('luar_pendente')); } catch (e) {}
+  // Se o app foi fechado ao ir ver o e-mail, retoma o mesmo código (vale 10 minutos)
+  if (!p || p.cpf !== cpf || Date.now() - p.t > 9 * 60000) {
+    const e = await chamar(URL_WIX + 'solicitarCodigo', { cpf });
+    if (!e.ok) return e.mensagem;
+    p = { cpf, pedido: e.pedido, email: e.email, t: Date.now() };
+    gravar('luar_pendente', JSON.stringify(p));
   }
+  const confirmado = await janela({
+    titulo: 'Carteirinha Luar 2027',
+    texto: 'Digite o código de 6 dígitos que enviamos para o e-mail cadastrado na sua inscrição (' + p.email + '). Não chegou? Veja também a aba Promoções ou o spam.',
+    codigo: true, botao: 'Confirmar', vazio: 'Digite os 6 números do código.',
+    validar: async c => {
+      const r = await chamar(URL_WIX + 'confirmarCodigo', { pedido: p.pedido, codigo: c });
+      if (!r.ok) return r.mensagem;
+      gravar('luar_sessao', r.sessao);
+      gravar('luar_pendente', '');
+      return null;
+    },
+    reenviar: async () => {
+      const e = await chamar(URL_WIX + 'solicitarCodigo', { cpf });
+      if (!e.ok) return e.mensagem;
+      p = { cpf, pedido: e.pedido, email: e.email, t: Date.now() };
+      gravar('luar_pendente', JSON.stringify(p));
+      return null;
+    }
+  });
+  return confirmado !== null;
 }
 
 async function apiPost(action, payload = {}) {
@@ -38,11 +121,14 @@ async function apiPost(action, payload = {}) {
   });
   let r = await enviar();
   if (r.precisaSenha) {
-    const senha = prompt('Senha da coordenação:');
-    if (senha) { gravar('luar_chave', senha); r = await enviar(); }
+    if (await uma('senha', pedirSenha)) r = await enviar();
   } else if (r.precisaCodigo) {
     const cpf = String(payload.cpf || '').replace(/\D/g, '');
-    if (cpf && await pedirCodigo(cpf)) r = await enviar();
+    if (cpf) {
+      const res = await uma('codigo' + cpf, () => pedirCodigo(cpf));
+      if (res === true) r = await enviar();
+      else if (res) r = { ok: false, message: res };
+    }
   }
   return r;
 }
