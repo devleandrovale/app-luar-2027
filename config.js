@@ -24,12 +24,17 @@ function mostrarCapa() {
   const c = document.createElement('div');
   c.id = 'luarCapa';
   c.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#F7EFE1;display:flex;align-items:center;justify-content:center';
-  c.innerHTML = '<img src="./logo-login.png" alt="" style="width:80%;max-width:320px;height:auto">';
+  c.style.flexDirection = 'column';
+  c.innerHTML = '<style>@keyframes luarGira{to{transform:rotate(360deg)}}</style>' +
+    '<img src="./logo-login.png" alt="" style="width:80%;max-width:320px;height:auto">' +
+    '<div style="margin-top:26px;width:30px;height:30px;border:4px solid #D9CDB4;border-top-color:#1B3B96;border-radius:50%;animation:luarGira .8s linear infinite"></div>' +
+    '<div style="margin-top:12px;color:#1B3B96;font:800 .9rem sans-serif">Entrando...</div>';
   (document.body || document.documentElement).appendChild(c);
 }
 function tirarCapa() { const c = document.getElementById('luarCapa'); if (c) c.remove(); }
 const instalado = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-if (instalado || !document.getElementById('boxInstalarAppComp')) mostrarCapa(); // na tela "instalar app" não cobre
+let liberado = false; // depois da primeira entrada confirmada, a capa não volta mais
+if (!document.getElementById('boxInstalarAppComp') || (instalado && ler('luar2027_cpf_travado'))) mostrarCapa();
 
 const emCurso = {};
 function uma(chave, fazer) {
@@ -130,7 +135,7 @@ async function pedirCodigo(cpf) {
 }
 
 async function apiPost(action, payload = {}) {
-  mostrarCapa();
+  if (!liberado) mostrarCapa();
   try {
     return await apiPostInterno(action, payload);
   } finally {
@@ -154,6 +159,7 @@ async function apiPostInterno(action, payload) {
       else if (res) r = { ok: false, message: res };
     }
   }
+  if (!r.precisaSenha && !r.precisaCodigo) liberado = true;
   return r;
 }
 
