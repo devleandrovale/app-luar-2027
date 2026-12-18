@@ -880,7 +880,7 @@
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
               <label class="btn btn-blue btn-sm" style="cursor:pointer;">🖼️ Galeria<input type="file" accept="image/*" style="display:none;" onchange="processarFotoUpload(this)"></label>
               <label class="btn btn-gold btn-sm" style="cursor:pointer;">📸 Câmera<input type="file" accept="image/*" capture="user" style="display:none;" onchange="processarFotoUpload(this)"></label>
-              <button type="button" class="btn btn-light btn-sm" onclick="ajustarFotoAtual()">✂️ Ajustar foto</button>
+              <button type="button" class="btn btn-light btn-sm" onclick="ajustarFotoAtual(this)">✂️ Ajustar foto</button>
             </div>
             <img id="previewFotoComp" src="" style="width:96px; height:96px; object-fit:cover; border-radius:12px; border:2px solid #2B211B; display:none;">
           </div>
@@ -2400,6 +2400,7 @@
       prev.style.display = 'none';
       prev.src = '';
       const btnDel = document.getElementById('btnExcluirNoModal');
+      if (comp && comp.CPF) { delete CACHE_FOTO[String(comp.ID)]; buscarFotoAtual(comp); }
 
       if (comp) {
         document.getElementById('tituloModalComp').textContent = 'Editar Cadastro';
@@ -2473,8 +2474,20 @@
       if (id) confirmarExclusaoComponente(id);
     }
 
+    // A foto cadastrada é buscada em segundo plano assim que o cadastro abre, para o recorte abrir na hora
+    const CACHE_FOTO = {};
+    function buscarFotoAtual(comp) {
+      const id = String(comp.ID);
+      if (!CACHE_FOTO[id]) {
+        CACHE_FOTO[id] = apiPost('getComponentePublicProfile', { cpf: String(comp.CPF || ''), cardBaseUrl: location.origin })
+          .then(res => (res && res.ok && res.componente && res.componente.FotoDataUri) || '')
+          .catch(() => { delete CACHE_FOTO[id]; return ''; });
+      }
+      return CACHE_FOTO[id];
+    }
+
     // Recorta de novo a foto escolhida agora ou a que já está cadastrada
-    async function ajustarFotoAtual() {
+    async function ajustarFotoAtual(btn) {
       const mostrar = foto => {
         STATE.fotoTempBase64 = foto;
         const prev = document.getElementById('previewFotoComp');
@@ -2485,13 +2498,14 @@
 
       const comp = buscarComponenteExato(document.getElementById('compId').value);
       if (!comp) return abrirAvisoModal('Escolha uma foto pela Galeria ou Câmera para recortar.', 'Sem foto');
+      const rotulo = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Carregando...'; }
       try {
-        const res = await apiPost('getComponentePublicProfile', { cpf: String(comp.CPF || ''), cardBaseUrl: location.origin });
-        const foto = res && res.ok && res.componente && res.componente.FotoDataUri;
+        const foto = await buscarFotoAtual(comp);
         if (!foto) return abrirAvisoModal('Este componente ainda não tem foto cadastrada.', 'Sem foto');
         abrirRecorteFoto(foto, mostrar);
-      } catch (err) {
-        abrirAvisoModal(err.message || 'Não foi possível carregar a foto.', 'Foto');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = rotulo; }
       }
     }
 
