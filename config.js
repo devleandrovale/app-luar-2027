@@ -167,6 +167,39 @@ async function apiGet(action, params = {}) {
   return apiPost(action, params);
 }
 
+// Botão "Sair deste aparelho" (só aparece no app da carteirinha)
+function sairDesteAparelho() {
+  const f = document.createElement('div');
+  f.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#F7EFE1;display:flex;flex-direction:column;align-items:center;padding:calc(7vh + env(safe-area-inset-top)) 16px 16px;overflow:auto;font-family:inherit';
+  const bt = 'width:100%;min-height:48px;border-radius:12px;font-weight:900;font-size:1rem;font-family:inherit;';
+  f.innerHTML =
+    '<img src="./logo-login.png" alt="" style="width:100%;max-width:320px;height:auto;margin-bottom:20px">' +
+    '<div style="width:100%;max-width:380px;background:#FFFDF9;border:2.5px solid #1B3B96;border-radius:20px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.35);text-align:center">' +
+      '<div style="background:#1B3B96;color:#fff;padding:16px 14px;font-weight:900;font-size:1.1rem">Sair deste aparelho</div>' +
+      '<div style="padding:20px 18px">' +
+        '<p style="margin:0 0 16px;font-size:.92rem;line-height:1.45;color:#44403C">Para ver a carteirinha de novo, você vai precisar de um novo código enviado ao seu e-mail.</p>' +
+        '<button class="sim" type="button" style="' + bt + 'border:0;background:#1B3B96;color:#fff">Sair</button>' +
+        '<button class="nao" type="button" style="' + bt + 'margin-top:8px;border:2px solid #1B3B96;background:#fff;color:#1B3B96">Cancelar</button>' +
+      '</div></div>';
+  f.querySelector('.nao').onclick = () => f.remove();
+  f.querySelector('.sim').onclick = () => {
+    ['luar_sessao', 'luar_chave', 'luar_pendente', 'luar2027_cpf_travado', 'luar2027_profile_cache'].forEach(k => gravar(k, ''));
+    location.reload();
+  };
+  document.body.appendChild(f);
+}
+
+(function () {
+  const app = document.getElementById('appPrincipalComponente');
+  if (!app) return;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = 'Sair deste aparelho';
+  b.style.cssText = 'display:block;margin:18px auto 0;padding:10px 16px;background:none;border:0;color:#1B3B96;font-weight:800;font-size:.85rem;text-decoration:underline;font-family:inherit';
+  b.onclick = sairDesteAparelho;
+  app.appendChild(b);
+})();
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
