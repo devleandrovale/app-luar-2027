@@ -1371,6 +1371,7 @@
     async function carregarDados(ensaioPreferidoId, opts) {
       if (STATE.carregandoBootstrap) return;
       STATE.carregandoBootstrap = true;
+      const versaoAoIniciar = STATE.versaoDados || 0;
       const silencioso = Boolean(opts && opts.silencioso);
       if (!silencioso) {
         document.getElementById('statusTopo').textContent = 'Sincronizando com a planilha...';
@@ -1379,10 +1380,11 @@
         const res = await apiGet('getCoordinatorBootstrap', { _ts: Date.now() });
         if (!res || res.ok === false) throw new Error((res && res.error) || 'Falha ao carregar dados da planilha.');
         if (STATE.lancamentosEmAndamento.size > 0) return;
+        if (silencioso && (STATE.versaoDados || 0) !== versaoAoIniciar) return; // pedido antigo, de antes de um salvamento
         // resposta automática que chega com a tela em uso: não troca a lista debaixo do dedo
         if (silencioso && !(opts && opts.forcar) && (document.querySelector('.modal-backdrop.open') || Date.now() - (STATE.ultimoToque || 0) < 3000)) return;
 
-        STATE.componentes = res.componentes || [];
+        STATE.componentes = semDuplicados(res.componentes || []);
         STATE.ensaios = res.ensaios || [];
         STATE.frequencia = (res.frequencia || []).map((f, idx) => ({
           ...f,
@@ -2332,6 +2334,17 @@
       }
     }
 
+    function semDuplicados(lista) {
+      const cpfsReais = new Set(lista.filter(c => !String(c.ID).startsWith('novo_')).map(c => limparCpfJs(c.CPF)).filter(Boolean));
+      const ids = new Set();
+      return lista.filter(c => {
+        const id = String(c.ID);
+        if (ids.has(id)) return false;
+        ids.add(id);
+        return !(id.startsWith('novo_') && cpfsReais.has(limparCpfJs(c.CPF)));
+      });
+    }
+
     function renderComponentes() {
       const txt = (document.getElementById('filtroCompTexto').value || '').toLowerCase();
       const txtDigitos = limparCpfJs(txt);
@@ -2339,7 +2352,7 @@
       const status = document.getElementById('filtroCompStatus').value;
       const cardBase = getGitHubBaseUrl() + 'card.html';
 
-      const list = STATE.componentes.filter(c => {
+      const list = semDuplicados(STATE.componentes).filter(c => {
         if (papel !== 'TODOS' && c.Papel !== papel) return false;
         if (status !== 'TODOS' && c.Status !== status) return false;
         return c.NomeCompleto.toLowerCase().includes(txt) ||
@@ -2555,6 +2568,7 @@
       const idEdit = document.getElementById('compId').value;
 
       STATE.lancamentosEmAndamento.add(trava);
+      STATE.versaoDados = (STATE.versaoDados || 0) + 1;
       const dados = {
         ID: idEdit,
         Papel: document.getElementById('compPapel').value,
@@ -2586,8 +2600,11 @@
       if (statusTopo) statusTopo.textContent = 'Salvando na planilha...';
 
       try {
-        await executarAcaoPlanilha('saveComponente', dados, 'Erro ao salvar componente na planilha.');
+        const resp = await executarAcaoPlanilha('saveComponente', dados, 'Erro ao salvar componente na planilha.');
+        if (!existente && resp && resp.id) local.ID = resp.id;
+        STATE.versaoDados = (STATE.versaoDados || 0) + 1;
         STATE.lancamentosEmAndamento.delete(trava);
+        for (let k = 0; k < 30 && STATE.carregandoBootstrap; k++) await new Promise(r => setTimeout(r, 500));
         await carregarDados(undefined, { silencioso: true, forcar: true });
       } catch (err) {
         STATE.componentes = snapshot;
