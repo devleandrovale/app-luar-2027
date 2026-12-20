@@ -221,6 +221,25 @@
       margin-top: 2px;
     }
 
+    /* Verso da carteirinha */
+    .verso-lista { width: 100%; display: flex; flex-direction: column; gap: 7px; margin-top: 4px; text-align: left; }
+    .verso-item { background: rgba(255, 253, 249, 0.92); border: 1.5px solid #1B3B96; border-radius: 10px; padding: 5px 10px; }
+    .verso-item small { display: block; font-size: 0.55rem; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; color: #D9381E; }
+    .verso-item strong { display: block; font-size: 0.8rem; font-weight: 900; color: #1B3B96; line-height: 1.2; word-break: break-word; }
+    .verso-item strong.sangue { font-size: 1.05rem; }
+    .virando { animation: virar 0.45s ease; }
+    @keyframes virar { 0% { transform: perspective(900px) rotateY(-90deg); opacity: 0.3; } 100% { transform: perspective(900px) rotateY(0); opacity: 1; } }
+
+    /* Aba mensalidades */
+    .mens-resumo { margin: 0 0 12px; font-size: 0.9rem; font-weight: 800; color: #1B3B96; text-align: center; }
+    .mens-linha { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 11px 0; border-bottom: 1px solid #E5E7EB; }
+    .mens-linha strong { font-size: 0.9rem; color: #1A1614; }
+    .mens-linha small { display: block; font-size: 0.74rem; color: #57534E; }
+    .mens-selo { flex: none; border-radius: 999px; padding: 5px 12px; font-size: 0.76rem; font-weight: 900; }
+    .mens-pago { background: #DCFCE7; color: #15803D; border: 1.5px solid #86EFAC; }
+    .mens-pendente { background: #FEF3C7; color: #B45309; border: 1.5px solid #FCD34D; }
+    .mens-nota { margin: 14px 0 0; font-size: 0.74rem; color: #57534E; text-align: center; line-height: 1.4; }
+
     .spinner-inline {
       display: inline-block;
       width: 14px;
@@ -262,8 +281,9 @@
   <!-- Conteúdo principal do app (exibido no app instalado ou após o usuário optar por continuar) -->
   <div id="appPrincipalComponente" class="hidden">
     <div class="tab-switch">
-      <button id="btnViewCard" type="button" class="btn btn-primary" onclick="trocarVisao('card')">🪪 Carteirinha Virtual</button>
-      <button id="btnViewFreq" type="button" class="btn btn-light" onclick="trocarVisao('freq')">📅 Frequência Mensal</button>
+      <button id="btnViewCard" type="button" class="btn btn-primary" onclick="trocarVisao('card')">🪪 Carteirinha</button>
+      <button id="btnViewFreq" type="button" class="btn btn-light" onclick="trocarVisao('freq')">📅 Frequência</button>
+      <button id="btnViewMens" type="button" class="btn btn-light" onclick="trocarVisao('mens')">💰 Mensalidades</button>
     </div>
 
     <div id="viewCard" class="id-card-wrapper">
@@ -284,7 +304,25 @@
         </div>
       </div>
 
-      <div style="margin-top:12px;">
+      <div id="carteirinhaVerso" class="luar-card hidden">
+        <img id="cardMolduraImgVerso" class="luar-moldura-img" alt="" onload="this.style.display='block'" onerror="this.style.display='none'">
+        <img class="association-logo" src="./logo-associacao.png" alt="Logo da Associação" onload="this.style.display='block'" onerror="this.style.display='none'">
+        <div class="card-motto">Cultura viva no coração de quem ama o São João</div>
+        <div class="card-center-zone">
+          <div class="card-temporada">Dados do Componente</div>
+          <div class="verso-lista">
+            <div class="verso-item"><small>Nome completo</small><strong id="vNome">—</strong></div>
+            <div class="verso-item"><small>Data de nascimento</small><strong id="vNasc">—</strong></div>
+            <div class="verso-item"><small>Bairro / Zona</small><strong id="vLocal">—</strong></div>
+            <div class="verso-item"><small>Telefone</small><strong id="vTel">—</strong></div>
+            <div class="verso-item"><small>Tipo sanguíneo</small><strong id="vSangue" class="sangue">—</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <button id="btnVirarCarteirinha" type="button" class="btn btn-gold btn-sm" style="width:100%; margin-top:12px; font-weight:900;">🔄 Ver verso da carteirinha</button>
+
+      <div style="margin-top:8px;">
         <label class="btn btn-purple btn-sm" style="width:100%; cursor:pointer;">
           🖼️ Trocar Foto da Galeria
           <input type="file" id="inputTrocarFotoGaleria" accept="image/*" style="display:none;" onchange="trocarFotoGaleria(this)">
@@ -315,6 +353,16 @@
         </div>
 
         <div id="listaHistoricoEnsaios"></div>
+      </div>
+    </div>
+    <div id="viewMens" class="id-card-wrapper hidden">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">💰 Minhas Mensalidades</h3>
+        </div>
+        <p id="mensResumo" class="mens-resumo">Carregando...</p>
+        <div id="listaMensalidades"></div>
+        <p class="mens-nota">Esta tela é só para conferência. A coordenação registra os pagamentos e eles aparecem aqui automaticamente.</p>
       </div>
     </div>
   </div>
@@ -443,6 +491,8 @@
       const moldPre = document.getElementById('cardMolduraImg');
       if (!uri.startsWith('data:')) moldPre.crossOrigin = 'anonymous';
       moldPre.src = uri;
+      const moldVerso = document.getElementById('cardMolduraImgVerso');
+      if (moldVerso) { if (!uri.startsWith('data:')) moldVerso.crossOrigin = 'anonymous'; moldVerso.src = uri; }
       try { localStorage.setItem(STORAGE_KEY_MOLDURA, uri); } catch (e) {}
     }
 
@@ -715,5 +765,6 @@
     </script>
   <script src="./guia-iphone.js"></script>
   <script src="./recorte-foto.js"></script>
+  <script src="./verso-mensalidades.js"></script>
 </body>
 </html>
