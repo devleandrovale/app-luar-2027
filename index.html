@@ -871,6 +871,18 @@
               <input type="text" id="compBairro">
             </div>
             <div class="field">
+              <label>Telefone (WhatsApp)</label>
+              <input type="text" id="compTelefone" inputmode="tel" maxlength="15" placeholder="(86) 99999-9999" oninput="mascararTelefone(this)">
+            </div>
+            <div class="field">
+              <label>Tipo sanguíneo</label>
+              <select id="compSangue">
+                <option value="">Não informado</option>
+                <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+                <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+              </select>
+            </div>
+            <div class="field">
               <label>Referência / Formação</label>
               <input type="text" id="compPosicao" placeholder="Opcional">
             </div>
@@ -2334,6 +2346,13 @@
       }
     }
 
+    function mascararTelefone(input) {
+      let d = String(input.value || '').replace(/\D/g, '').slice(0, 11);
+      if (d.length > 6) d = d.length > 10 ? d.replace(/(\d{2})(\d{5})(\d{1,4})/, '($1) $2-$3') : d.replace(/(\d{2})(\d{4})(\d{1,4})/, '($1) $2-$3');
+      else if (d.length > 2) d = d.replace(/(\d{2})(\d{1,5})/, '($1) $2');
+      input.value = d;
+    }
+
     function semDuplicados(lista) {
       const cpfsReais = new Set(lista.filter(c => !String(c.ID).startsWith('novo_')).map(c => limparCpfJs(c.CPF)).filter(Boolean));
       const ids = new Set();
@@ -2446,6 +2465,8 @@
         }
         document.getElementById('compZona').value = comp.Zona || 'Zona Norte';
         document.getElementById('compBairro').value = comp.Bairro || '';
+        document.getElementById('compTelefone').value = comp.Telefone || '';
+        document.getElementById('compSangue').value = comp.TipoSanguineo || '';
         document.getElementById('compPosicao').value = comp.PosicaoMapa || '';
         btnDel.classList.remove('hidden');
         if (comp.FotoThumb) { prev.src = comp.FotoThumb; prev.style.display = 'block'; }
@@ -2458,6 +2479,8 @@
         document.getElementById('compDataNascimento').value = '';
         document.getElementById('compIdade').value = '';
         document.getElementById('compBairro').value = '';
+        document.getElementById('compTelefone').value = '';
+        document.getElementById('compSangue').value = '';
         document.getElementById('compPosicao').value = '';
         btnDel.classList.add('hidden');
       }
@@ -2579,6 +2602,8 @@
         Idade: idadeCalculada !== '' ? idadeCalculada : idadeFallback,
         Zona: document.getElementById('compZona').value,
         Bairro: document.getElementById('compBairro').value,
+        Telefone: document.getElementById('compTelefone').value.trim(),
+        TipoSanguineo: document.getElementById('compSangue').value,
         PosicaoMapa: document.getElementById('compPosicao').value,
         FotoBase64: STATE.fotoTempBase64
       };
@@ -2589,7 +2614,8 @@
       const local = existente || { ID: 'novo_' + Date.now(), Status: 'Ativo', FaltasInjustificadas: 0, FaltasJustificadas: 0, Presencas: 0 };
       Object.assign(local, {
         Papel: dados.Papel, NomeCompleto: dados.NomeCompleto, CPF: dados.CPF, Apelido: dados.Apelido,
-        DataNascimento: dados.DataNascimento, Idade: dados.Idade, Zona: dados.Zona, Bairro: dados.Bairro, PosicaoMapa: dados.PosicaoMapa
+        DataNascimento: dados.DataNascimento, Idade: dados.Idade, Zona: dados.Zona, Bairro: dados.Bairro, PosicaoMapa: dados.PosicaoMapa,
+        Telefone: dados.Telefone, TipoSanguineo: dados.TipoSanguineo
       });
       if (dados.FotoBase64) local.FotoThumb = dados.FotoBase64;
       if (!existente) STATE.componentes.push(local);
