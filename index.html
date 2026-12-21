@@ -2824,94 +2824,9 @@
       }
     }
 
-    function dadosRelatorio() {
-      const papel = document.getElementById('relPapel').value;
-      const status = document.getElementById('relStatus').value;
-      const zona = document.getElementById('relZona').value;
-      if (document.getElementById('relTipo').value === 'ANIVERSARIANTES') {
-        return {
-          acao: 'gerarPdfAniversariantes',
-          dados: { mes: document.getElementById('relMesAniversario').value, ano: new Date().getFullYear(), papel, status, zona }
-        };
-      }
-      return {
-        acao: 'gerarPdfRelatorioFrequencia',
-        dados: {
-          dataInicial: document.getElementById('relDataInicial').value,
-          dataFinal: document.getElementById('relDataFinal').value,
-          tipoRelatorio: document.getElementById('relTipo').value,
-          mesMensalidade: document.getElementById('relMesMensalidade').value,
-          statusMensalidade: document.getElementById('relStatusMensalidade').value,
-          papel, status, zona
-        }
-      };
-    }
-
-    async function gerarRelatorioPDF() {
-      if (document.getElementById('relTipo').value === 'CADASTRO_COMPLETO') return cadastroCompletoPDF(document.getElementById('btnGerarRelatorioPdf'));
-      const btn = document.getElementById('btnGerarRelatorioPdf');
-      const rotuloPdf = btn ? btn.textContent : '';
-      if (btn) { btn.disabled = true; btn.textContent = '⏳ Gerando PDF...'; }
-      try {
-        const rel = dadosRelatorio();
-        const res = await apiPost(rel.acao, rel.dados);
-        if (res && res.ok) {
-          baixarBase64(res.base64, res.filename, 'application/pdf');
-        } else {
-          abrirAvisoModal((res && res.error) || 'Não foi possível gerar o PDF.', 'Relatório PDF');
-        }
-      } catch (err) {
-        abrirAvisoModal(err.message || 'Erro ao gerar relatório PDF.', 'Relatório PDF');
-      } finally {
-        if (btn) { btn.disabled = false; btn.textContent = rotuloPdf; }
-      }
-    }
-
-    async function visualizarRelatorio() {
-      if (document.getElementById('relTipo').value === 'CADASTRO_COMPLETO') return cadastroCompletoVisualizar(document.getElementById('btnVisualizarRelatorio'));
-      const btn = document.getElementById('btnVisualizarRelatorio');
-      if (btn) { btn.disabled = true; btn.textContent = 'Carregando...'; }
-      try {
-        const rel = dadosRelatorio();
-        const res = await apiPost(rel.acao, { ...rel.dados, somenteHtml: true });
-        if (res && res.ok && res.html) {
-          abrirPreviaRelatorio(res.html);
-        } else {
-          abrirAvisoModal((res && res.error) || 'Não foi possível visualizar o relatório.', 'Relatório');
-        }
-      } catch (err) {
-        abrirAvisoModal(err.message || 'Erro ao visualizar o relatório.', 'Relatório');
-      } finally {
-        if (btn) { btn.disabled = false; btn.textContent = '👁️ Visualizar Relatório'; }
-      }
-    }
-
-    // Tela cheia com o relatório (mesma página que vai para o PDF)
-    function abrirPreviaRelatorio(html) {
-      const t = document.createElement('div');
-      t.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#E5E7EB;display:flex;flex-direction:column;font-family:inherit';
-      t.innerHTML =
-        '<div style="background:#1B3B96;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;align-items:center;gap:8px">' +
-          '<strong style="flex:1;font-size:1rem">Pré-visualização do relatório</strong>' +
-          '<button type="button" class="pdf" style="border:0;border-radius:10px;background:#F5C419;color:#1B3B96;font-weight:900;padding:9px 12px;font-family:inherit">📥 Baixar PDF</button>' +
-          '<button type="button" class="x" style="border:2px solid #fff;border-radius:10px;background:none;color:#fff;font-weight:900;padding:7px 12px;font-family:inherit">Fechar</button>' +
-        '</div>' +
-        '<div class="rolagem" style="flex:1;overflow:auto;padding:10px"><div class="caixa" style="background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.2);overflow:hidden"><iframe style="width:794px;border:0;transform-origin:0 0;display:block"></iframe></div></div>';
-      const fr = t.querySelector('iframe'), caixa = t.querySelector('.caixa'), rol = t.querySelector('.rolagem');
-      function ajustar() {
-        const esc = Math.min(1, (rol.clientWidth - 20) / 794);
-        const h = fr.contentDocument.documentElement.scrollHeight + 20;
-        fr.style.height = h + 'px';
-        fr.style.transform = 'scale(' + esc + ')';
-        caixa.style.width = (794 * esc) + 'px';
-        caixa.style.height = (h * esc) + 'px';
-      }
-      fr.onload = ajustar;
-      fr.srcdoc = html;
-      t.querySelector('.x').onclick = () => t.remove();
-      t.querySelector('.pdf').onclick = gerarRelatorioPDF;
-      document.body.appendChild(t);
-    }
+    // Todos os relatórios usam o mesmo visual horizontal (ver relatorio-completo.js)
+    function gerarRelatorioPDF() { return relatorioPDF(document.getElementById('btnGerarRelatorioPdf')); }
+    function visualizarRelatorio() { return relatorioVisualizar(document.getElementById('btnVisualizarRelatorio')); }
 
     function baixarBase64(b64, filename, mime) {
       const link = document.createElement('a');
