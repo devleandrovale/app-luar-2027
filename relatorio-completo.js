@@ -68,9 +68,15 @@
   function tagsFiltros(f) {
     return ['Função: ' + (f.papel === 'TODOS' ? 'todas' : f.papel), 'Status: ' + (f.status === 'TODOS' ? 'todos' : f.status), 'Zona: ' + (f.zona === 'TODAS' ? 'todas' : f.zona)];
   }
-  function componentesFiltrados() {
+  // Produção, coordenação, diretoria e presidência só entram no cadastro completo
+  function ehEquipeApoio(papel) {
+    var p = String(papel || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    return ['producao', 'coordenacao', 'diretoria', 'presidente', 'presidencia', 'staff'].indexOf(p) >= 0;
+  }
+  function componentesFiltrados(incluirEquipe) {
     var f = filtros();
     return STATE.componentes.filter(function (c) {
+      if (!incluirEquipe && f.papel === 'TODOS' && ehEquipeApoio(c.Papel)) return false;
       return (f.papel === 'TODOS' || c.Papel === f.papel) && (f.status === 'TODOS' || c.Status === f.status) && (f.zona === 'TODAS' || c.Zona === f.zona);
     });
   }
@@ -84,13 +90,13 @@
       return rank(a) - rank(b) || String(papelDe(a)).localeCompare(String(papelDe(b)), 'pt-BR') || String(nomeDe(a)).localeCompare(String(nomeDe(b)), 'pt-BR');
     });
   }
-  // Insere uma faixa de título antes de cada função e monta as linhas (i = contagem corrida, começando em 0)
+  // Insere uma faixa de título antes de cada função e monta as linhas (i = contagem de cada função, começando em 0)
   function agrupar(ordenada, papelDe, montar) {
     var qtd = {}, out = [], atual = null, i = 0;
     ordenada.forEach(function (x) { var p = papelDe(x) || 'Sem função'; qtd[p] = (qtd[p] || 0) + 1; });
     ordenada.forEach(function (x) {
       var p = papelDe(x) || 'Sem função';
-      if (p !== atual) { out.push({ grupo: p, qtd: qtd[p] }); atual = p; }
+      if (p !== atual) { out.push({ grupo: p, qtd: qtd[p] }); atual = p; i = 0; }
       out.push(montar(x, i++));
     });
     return out;
@@ -101,7 +107,7 @@
 
   // ---------- 1) Cadastro completo ----------
   function cfgCadastro() {
-    var lista = componentesFiltrados();
+    var lista = componentesFiltrados(true);
     if (!lista.length) throw new Error('Nenhum componente com os filtros escolhidos.');
     var pagas = {};
     (STATE.mensalidades || []).forEach(function (m) {
@@ -163,7 +169,7 @@
     var res = await apiPost('gerarPdfRelatorioFrequencia', {
       dataInicial: $('relDataInicial').value, dataFinal: $('relDataFinal').value, tipoRelatorio: tipo,
       mesMensalidade: $('relMesMensalidade').value, statusMensalidade: $('relStatusMensalidade').value,
-      papel: f.papel, status: f.status, zona: f.zona, somenteDados: true
+      papel: f.papel, status: f.status, zona: f.zona, excluirEquipe: f.papel === 'TODOS', somenteDados: true
     });
     if (!res || !res.ok) throw new Error((res && res.error) || 'Não foi possível carregar os dados do relatório.');
     var comFreq = tipo !== 'MENSALIDADES', comMens = tipo !== 'FREQUENCIA', r = res.resumo;
