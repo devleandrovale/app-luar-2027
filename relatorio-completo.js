@@ -234,7 +234,11 @@
     function nova() { atual = criarPagina(paginas.length === 0, cfg); medida.appendChild(atual); tbody = atual.querySelector('tbody'); paginas.push(atual); }
     nova();
     cfg.linhas.forEach(function (item) {
-      if (!Array.isArray(item)) { pendente = item; grupoAtual = item.grupo; return; }
+      if (!Array.isArray(item)) {          // cada função começa numa página nova
+        pendente = item; grupoAtual = item.grupo;
+        if (tbody.rows.length > 0) nova();
+        return;
+      }
       var adicionadas = 1;
       if (pendente) { tbody.insertAdjacentHTML('beforeend', grupoHtml(pendente, cfg.colunas.length)); pendente = null; adicionadas = 2; }
       tbody.insertAdjacentHTML('beforeend', linhaHtml(item, dadoIdx++, cfg.colunas));
