@@ -727,6 +727,7 @@
               <option value="FREQUENCIA">Apenas Frequência</option>
               <option value="MENSALIDADES">Apenas Mensalidades</option>
               <option value="ANIVERSARIANTES">🎂 Aniversariantes do Mês</option>
+              <option value="CADASTRO_COMPLETO">📋 Cadastro Completo dos Componentes (horizontal)</option>
             </select>
           </div>
           <div class="field" id="campoMesAniversario" style="display:none;">
@@ -881,6 +882,14 @@
                 <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
                 <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
               </select>
+            </div>
+            <div class="field">
+              <label>Endereço (rua, número, complemento)</label>
+              <input type="text" id="compEndereco" maxlength="140" placeholder="Rua das Flores, 123, apto 4">
+            </div>
+            <div class="field">
+              <label>CEP</label>
+              <input type="text" id="compCep" inputmode="numeric" maxlength="9" placeholder="00000-000" oninput="mascararCep(this)">
             </div>
             <div class="field">
               <label>Referência / Formação</label>
@@ -1039,6 +1048,7 @@
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
   <script src="./config.js"></script>
   <script src="./recorte-foto.js"></script>
+  <script src="./relatorio-completo.js"></script>
   <script>
     const MESES_2027 = [
       { chave: '2027-01', curto: 'Jan/27', nome: 'Janeiro/2027' },
@@ -2346,6 +2356,12 @@
       }
     }
 
+    function mascararCep(input) {
+      let d = String(input.value || '').replace(/\D/g, '').slice(0, 8);
+      if (d.length > 5) d = d.replace(/(\d{5})(\d{1,3})/, '$1-$2');
+      input.value = d;
+    }
+
     function mascararTelefone(input) {
       let d = String(input.value || '').replace(/\D/g, '').slice(0, 11);
       if (d.length > 6) d = d.length > 10 ? d.replace(/(\d{2})(\d{5})(\d{1,4})/, '($1) $2-$3') : d.replace(/(\d{2})(\d{4})(\d{1,4})/, '($1) $2-$3');
@@ -2467,6 +2483,8 @@
         document.getElementById('compBairro').value = comp.Bairro || '';
         document.getElementById('compTelefone').value = comp.Telefone || '';
         document.getElementById('compSangue').value = comp.TipoSanguineo || '';
+        document.getElementById('compEndereco').value = comp.Endereco || '';
+        document.getElementById('compCep').value = comp.CEP || '';
         document.getElementById('compPosicao').value = comp.PosicaoMapa || '';
         btnDel.classList.remove('hidden');
         if (comp.FotoThumb) { prev.src = comp.FotoThumb; prev.style.display = 'block'; }
@@ -2481,6 +2499,8 @@
         document.getElementById('compBairro').value = '';
         document.getElementById('compTelefone').value = '';
         document.getElementById('compSangue').value = '';
+        document.getElementById('compEndereco').value = '';
+        document.getElementById('compCep').value = '';
         document.getElementById('compPosicao').value = '';
         btnDel.classList.add('hidden');
       }
@@ -2604,6 +2624,8 @@
         Bairro: document.getElementById('compBairro').value,
         Telefone: document.getElementById('compTelefone').value.trim(),
         TipoSanguineo: document.getElementById('compSangue').value,
+        Endereco: document.getElementById('compEndereco').value.trim(),
+        CEP: document.getElementById('compCep').value.trim(),
         PosicaoMapa: document.getElementById('compPosicao').value,
         FotoBase64: STATE.fotoTempBase64
       };
@@ -2615,7 +2637,7 @@
       Object.assign(local, {
         Papel: dados.Papel, NomeCompleto: dados.NomeCompleto, CPF: dados.CPF, Apelido: dados.Apelido,
         DataNascimento: dados.DataNascimento, Idade: dados.Idade, Zona: dados.Zona, Bairro: dados.Bairro, PosicaoMapa: dados.PosicaoMapa,
-        Telefone: dados.Telefone, TipoSanguineo: dados.TipoSanguineo
+        Telefone: dados.Telefone, TipoSanguineo: dados.TipoSanguineo, Endereco: dados.Endereco, CEP: dados.CEP
       });
       if (dados.FotoBase64) local.FotoThumb = dados.FotoBase64;
       if (!existente) STATE.componentes.push(local);
@@ -2826,6 +2848,7 @@
     }
 
     async function gerarRelatorioPDF() {
+      if (document.getElementById('relTipo').value === 'CADASTRO_COMPLETO') return cadastroCompletoPDF(document.getElementById('btnGerarRelatorioPdf'));
       const btn = document.getElementById('btnGerarRelatorioPdf');
       const rotuloPdf = btn ? btn.textContent : '';
       if (btn) { btn.disabled = true; btn.textContent = '⏳ Gerando PDF...'; }
@@ -2845,6 +2868,7 @@
     }
 
     async function visualizarRelatorio() {
+      if (document.getElementById('relTipo').value === 'CADASTRO_COMPLETO') return cadastroCompletoVisualizar(document.getElementById('btnVisualizarRelatorio'));
       const btn = document.getElementById('btnVisualizarRelatorio');
       if (btn) { btn.disabled = true; btn.textContent = 'Carregando...'; }
       try {
