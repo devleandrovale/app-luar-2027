@@ -41,6 +41,7 @@
     '.rc-m{display:flex;gap:2px;align-items:center}.rc-m span{flex:1;height:18px;line-height:18px;text-align:center;font-size:10px;font-weight:800;border-radius:3px}' +
     '.rc-m .ok{background:#15803D;color:#fff}.rc-m .no{background:#E7E5E4;color:#A8A29E}.rc-m .tot{flex:none;width:30px;background:#1B3B96;color:#F5C419}' +
     '.rc-th-m{display:flex;gap:2px;letter-spacing:0}.rc-th-m span{flex:1;min-width:0;text-align:center;font-size:9px;font-weight:700;text-transform:none}.rc-th-m .tot{flex:none;width:30px}' +
+    '.rc-tab tr.rc-grupo td{background:#F5C419;color:#1B3B96;font-weight:800;font-size:12px;letter-spacing:.8px;text-transform:uppercase;padding:4px 8px;border:1px solid #F5C419;text-align:left}' +
     '.rc-grande td{font-size:13px;padding:8px 8px}.rc-grande .rc-nome b{font-size:14px}' +
     '.rc-rodape{position:absolute;left:24px;right:24px;bottom:8px;display:flex;justify-content:space-between;align-items:center;border-top:2px solid #F5C419;padding-top:5px;font-size:11px;font-weight:800;color:#1B3B96}' +
     '.rc-rodape span:last-child{color:#57534E;font-weight:700}';
@@ -74,11 +75,33 @@
     });
   }
   var porNome = function (a, b) { return String(a.NomeCompleto).localeCompare(String(b.NomeCompleto), 'pt-BR'); };
+  // Ordem das funções: a mesma da lista de filtro; dentro de cada função, nomes em ordem alfabética
+  function ordenarPorFuncao(lista, papelDe, nomeDe) {
+    var ordem = [];
+    Array.prototype.forEach.call($('relPapel').options, function (o) { if (o.value && o.value !== 'TODOS') ordem.push(o.value); });
+    var rank = function (x) { var k = ordem.indexOf(papelDe(x)); return k < 0 ? 999 : k; };
+    return lista.slice().sort(function (a, b) {
+      return rank(a) - rank(b) || String(papelDe(a)).localeCompare(String(papelDe(b)), 'pt-BR') || String(nomeDe(a)).localeCompare(String(nomeDe(b)), 'pt-BR');
+    });
+  }
+  // Insere uma faixa de título antes de cada função e monta as linhas (i = contagem corrida, começando em 0)
+  function agrupar(ordenada, papelDe, montar) {
+    var qtd = {}, out = [], atual = null, i = 0;
+    ordenada.forEach(function (x) { var p = papelDe(x) || 'Sem função'; qtd[p] = (qtd[p] || 0) + 1; });
+    ordenada.forEach(function (x) {
+      var p = papelDe(x) || 'Sem função';
+      if (p !== atual) { out.push({ grupo: p, qtd: qtd[p] }); atual = p; }
+      out.push(montar(x, i++));
+    });
+    return out;
+  }
+  var papelC = function (c) { return c.Papel; }, nomeC = function (c) { return c.NomeCompleto; };
+  var papelL = function (l) { return l.papel; }, nomeL = function (l) { return l.nome; };
   var pillStatus = function (s) { return '<span class="rc-pill ' + ({ Ativo: 'ok', Pago: 'ok', Alerta: 'al', Pendente: 'al', Bloqueado: 'er' }[s] || 'cz') + '">' + esc(s) + '</span>'; };
 
   // ---------- 1) Cadastro completo ----------
   function cfgCadastro() {
-    var lista = componentesFiltrados().sort(porNome);
+    var lista = componentesFiltrados();
     if (!lista.length) throw new Error('Nenhum componente com os filtros escolhidos.');
     var pagas = {};
     (STATE.mensalidades || []).forEach(function (m) {
@@ -93,7 +116,7 @@
         { t: 'Endereço / CEP', w: 190 }, { t: 'Bairro / Zona', w: 118 },
         { h: '<div class="rc-th-m">' + ROT.map(function (r) { return '<span>' + r + '</span>'; }).join('') + '<span class="tot">Qtd</span></div>' }
       ],
-      linhas: lista.map(function (c, i) {
+      linhas: agrupar(ordenarPorFuncao(lista, papelC, nomeC), papelC, function (c, i) {
         var p = pagas[String(c.ID)] || {}, n = MESES.filter(function (m) { return p[m]; }).length;
         var cep = cepBR(c.CEP);
         return [
@@ -116,13 +139,13 @@
     var lista = componentesFiltrados().filter(function (c) {
       var d = String(c.DataNascimento || '').slice(0, 10);
       return /^\d{4}-\d{2}-\d{2}$/.test(d) && d.slice(5, 7) === mes;
-    }).sort(function (a, b) { return Number(String(a.DataNascimento).slice(8, 10)) - Number(String(b.DataNascimento).slice(8, 10)) || porNome(a, b); });
+    });
     if (!lista.length) throw new Error('Nenhum aniversariante em ' + nomeMes + ' com os filtros escolhidos.');
     return {
       titulo: '🎂 Aniversariantes de ' + nomeMes, grande: true,
       tags: [lista.length + ' aniversariante(s)', 'Dias da semana de ' + ano].concat(tagsFiltros(filtros())),
       colunas: [{ t: 'Data', w: 110, c: 1 }, { t: 'Dia da semana', w: 200 }, { t: 'Componente' }, { t: 'Função', w: 190 }],
-      linhas: lista.map(function (c) {
+      linhas: agrupar(ordenarPorFuncao(lista, papelC, nomeC), papelC, function (c) {
         var d = String(c.DataNascimento).slice(0, 10), dia = d.slice(8, 10);
         return [
           '<span class="rc-v" style="color:#1B3B96">' + dia + '/' + mes + '</span>',
@@ -154,7 +177,7 @@
     return {
       titulo: tipo === 'FREQUENCIA' ? 'Relatório de Frequência' : tipo === 'MENSALIDADES' ? 'Relatório de Mensalidades' : 'Frequência e Mensalidades',
       tags: res.tags, cards: cards, colunas: cols,
-      linhas: res.linhas.map(function (l, i) {
+      linhas: agrupar(ordenarPorFuncao(res.linhas, papelL, nomeL), papelL, function (l, i) {
         var cel = [
           '<span class="rc-n">' + (i + 1) + '</span>',
           '<div class="rc-nome"><b>' + esc(l.nome) + '</b>' + (l.apelido ? '<i>“' + esc(l.apelido) + '”</i>' : '') + '</div>',
@@ -188,6 +211,10 @@
     return p;
   }
 
+  function grupoHtml(g, n) {
+    return '<tr class="rc-grupo"><td colspan="' + n + '">' + esc(g.grupo) + (g.qtd != null ? ' • ' + g.qtd + ' componente(s)' : '') + '</td></tr>';
+  }
+
   function linhaHtml(cel, i, cols) {
     return '<tr class="' + (i % 2 ? 'par' : '') + '">' + cel.map(function (h, k) { return '<td class="' + (cols[k].c ? 'c' : '') + '">' + h + '</td>'; }).join('') + '</tr>';
   }
@@ -197,17 +224,21 @@
     var medida = document.createElement('div');
     medida.style.cssText = 'position:absolute;left:-99999px;top:0';
     document.body.appendChild(medida);
-    var paginas = [], atual = null, tbody = null;
+    var paginas = [], atual = null, tbody = null, dadoIdx = 0, pendente = null, grupoAtual = '';
     function nova() { atual = criarPagina(paginas.length === 0, cfg); medida.appendChild(atual); tbody = atual.querySelector('tbody'); paginas.push(atual); }
     nova();
-    cfg.linhas.forEach(function (cel, idx) {
-      tbody.insertAdjacentHTML('beforeend', linhaHtml(cel, idx, cfg.colunas));
+    cfg.linhas.forEach(function (item) {
+      if (!Array.isArray(item)) { pendente = item; grupoAtual = item.grupo; return; }
+      var adicionadas = 1;
+      if (pendente) { tbody.insertAdjacentHTML('beforeend', grupoHtml(pendente, cfg.colunas.length)); pendente = null; adicionadas = 2; }
+      tbody.insertAdjacentHTML('beforeend', linhaHtml(item, dadoIdx++, cfg.colunas));
       var fim = atual.querySelector('.rc-tab').getBoundingClientRect().bottom - atual.getBoundingClientRect().top;
-      if (fim > A - 40 && tbody.rows.length > 1) {
-        var ultima = tbody.rows[tbody.rows.length - 1];
-        tbody.removeChild(ultima);
+      if (fim > A - 40 && tbody.rows.length > adicionadas) {   // não coube: leva a faixa e a linha para a próxima página
+        var mover = [];
+        for (var k = 0; k < adicionadas; k++) mover.unshift(tbody.removeChild(tbody.rows[tbody.rows.length - 1]));
         nova();
-        tbody.appendChild(ultima);
+        if (adicionadas === 1) tbody.insertAdjacentHTML('beforeend', grupoHtml({ grupo: grupoAtual + ' (continuação)', qtd: null }, cfg.colunas.length));
+        mover.forEach(function (r) { tbody.appendChild(r); });
       }
     });
     paginas.forEach(function (p, k) { p.querySelector('.rc-pg').textContent = 'Página ' + (k + 1) + ' de ' + paginas.length; });
@@ -222,7 +253,7 @@
     if (tipo === 'CADASTRO_COMPLETO') cfg = cfgCadastro();
     else if (tipo === 'ANIVERSARIANTES') cfg = cfgAniversariantes();
     else cfg = await cfgFrequencia(tipo);
-    if (!cfg.linhas.length) throw new Error('Nenhum registro encontrado com os filtros escolhidos.');
+    if (!cfg.linhas.some(function (l) { return Array.isArray(l); })) throw new Error('Nenhum registro encontrado com os filtros escolhidos.');
     if (document.fonts && document.fonts.load) {
       try { await Promise.all([document.fonts.load('400 20px Anton'), document.fonts.load('800 14px "Barlow Condensed"')]); } catch (e) {}
     }
