@@ -41,6 +41,7 @@
     '.rc-m{display:flex;gap:2px;align-items:center}.rc-m span{flex:1;height:18px;line-height:18px;text-align:center;font-size:10px;font-weight:800;border-radius:3px}' +
     '.rc-m .ok{background:#15803D;color:#fff}.rc-m .no{background:#E7E5E4;color:#A8A29E}.rc-m .tot{flex:none;width:30px;background:#1B3B96;color:#F5C419}' +
     '.rc-th-m{display:flex;gap:2px;letter-spacing:0}.rc-th-m span{flex:1;min-width:0;text-align:center;font-size:9px;font-weight:700;text-transform:none}.rc-th-m .tot{flex:none;width:30px}' +
+    '.rc-tab tr.rc-espaco td{height:16px;padding:0;border:0;background:transparent}' +
     '.rc-tab tr.rc-grupo td{background:#F5C419;color:#1B3B96;font-weight:800;font-size:12px;letter-spacing:.8px;text-transform:uppercase;padding:4px 8px;border:1px solid #F5C419;text-align:left}' +
     '.rc-grande td{font-size:13px;padding:8px 8px}.rc-grande .rc-nome b{font-size:14px}' +
     '.rc-rodape{position:absolute;left:24px;right:24px;bottom:8px;display:flex;justify-content:space-between;align-items:center;border-top:2px solid #F5C419;padding-top:5px;font-size:11px;font-weight:800;color:#1B3B96}' +
@@ -234,20 +235,24 @@
     function nova() { atual = criarPagina(paginas.length === 0, cfg); medida.appendChild(atual); tbody = atual.querySelector('tbody'); paginas.push(atual); }
     nova();
     cfg.linhas.forEach(function (item) {
-      if (!Array.isArray(item)) {          // cada função começa numa página nova
-        pendente = item; grupoAtual = item.grupo;
-        if (tbody.rows.length > 0) nova();
-        return;
+      if (!Array.isArray(item)) { pendente = item; grupoAtual = item.grupo; return; }
+      var adicionadas = 1, espaco = false;
+      if (pendente) {
+        if (tbody.rows.length > 0) {      // pequeno espaço entre uma função e a outra
+          tbody.insertAdjacentHTML('beforeend', '<tr class="rc-espaco"><td colspan="' + cfg.colunas.length + '"></td></tr>');
+          adicionadas++; espaco = true;
+        }
+        tbody.insertAdjacentHTML('beforeend', grupoHtml(pendente, cfg.colunas.length));
+        pendente = null; adicionadas++;
       }
-      var adicionadas = 1;
-      if (pendente) { tbody.insertAdjacentHTML('beforeend', grupoHtml(pendente, cfg.colunas.length)); pendente = null; adicionadas = 2; }
       tbody.insertAdjacentHTML('beforeend', linhaHtml(item, dadoIdx++, cfg.colunas));
       var fim = atual.querySelector('.rc-tab').getBoundingClientRect().bottom - atual.getBoundingClientRect().top;
       if (fim > A - 40 && tbody.rows.length > adicionadas) {   // não coube: leva a faixa e a linha para a próxima página
         var mover = [];
         for (var k = 0; k < adicionadas; k++) mover.unshift(tbody.removeChild(tbody.rows[tbody.rows.length - 1]));
+        if (espaco) mover.shift();        // no topo da página nova o espaço não é necessário
         nova();
-        if (adicionadas === 1) tbody.insertAdjacentHTML('beforeend', grupoHtml({ grupo: grupoAtual + ' (continuação)', qtd: null }, cfg.colunas.length));
+        if (!mover[0] || !mover[0].classList.contains('rc-grupo')) tbody.insertAdjacentHTML('beforeend', grupoHtml({ grupo: grupoAtual + ' (continuação)', qtd: null }, cfg.colunas.length));
         mover.forEach(function (r) { tbody.appendChild(r); });
       }
     });
